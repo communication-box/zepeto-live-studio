@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "verified": false,
+  "note": "제페토 라이브 웹페이지의 실제 구조가 아직 검증되지 않았습니다. 프로그램의 [방송 연결 > 수집 규칙]에서 '페이지에서 선택'으로 직접 지정하거나, 검증된 원격 규칙을 받아야 실제 수집이 시작됩니다.",
+  "livePageUrlPattern": "zepeto\\.me",
+  "loginIndicator": null,
+  "chat": null,
+  "donation": null,
+  "join": null,
+  "boost": null
+}

@@ -1,0 +1,25 @@
+# 태그(v0.1.1 등)를 올리면 Windows에서 설치 파일을 빌드해 GitHub Releases에 올린다.
+# 릴리스가 올라가면 설치된 모든 프로그램이 자동으로 새 버전을 받는다.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 코드 서명 인증서가 있으면 아래 두 값을 저장소 Secrets에 등록
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}

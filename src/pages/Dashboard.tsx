@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from 'react';
+import { useStore, call, safe, patch, fmtTime } from '../api';
+import { Card, Toggle, Preview } from '../ui';
+
+const TYPE_LABEL: Record<string, string> = {
+  CHAT_MESSAGE: '채팅', DONATION: '후원', VIEWER_JOIN: '입장', BOOST: '부스트', GEM_PROGRESS: '젬 목표', RANKING_UPDATE: '순위',
+  VIEWER_ROLE_CHANGED: '역할 변경', VIP_ASSIGNED: 'VIP 지정', VIP_REMOVED: 'VIP 해제', MANAGER_ASSIGNED: '매니저 지정', MANAGER_REMOVED: '매니저 해제',
+};
+
+export const TESTS: [string, string][] = [
+  ['chat', '일반 채팅'], ['vipChat', 'VIP 채팅'], ['managerChat', '매니저 채팅'], ['bothChat', 'VIP+매니저 채팅'],
+  ['join', '일반 입장'], ['vipJoin', 'VIP 입장'], ['managerJoin', '매니저 입장'], ['bothJoin', 'VIP+매니저 입장'],
+  ['donation', '후원'], ['specialDonation', '특별 후원'], ['boost', '부스트'], ['gemReached', '젬 목표 달성'], ['ranking', '순위 변경'],
+];
+
+export function TestPanel() {
+  const testMode = useStore((s) => s.settings.testMode);
+  return (
+    <Card title="테스트 모드" right={<span className="inline">OBS에도 출력 <Toggle value={testMode} onChange={(v) => patch({ testMode: v })} /></span>}>
+      <p className="muted">테스트 데이터는 방송 통계와 시청자 기록에 포함되지 않습니다. 아래 미리보기에는 항상 표시되고, OBS에는 "OBS에도 출력"을 켠 경우에만 표시됩니다.</p>
+      <div className="btn-grid">
+        {TESTS.map(([k, l]) => <button key={k} onClick={() => safe(call('test:run', k))}>{l}</button>)}
+        <button className="ghost" onClick={() => safe(call('test:clear'), '테스트 순위를 초기화했습니다')}>테스트 순위 초기화</button>
+      </div>
+    </Card>
+  );
+}
+
+export default function Dashboard({ go }: { go: (p: string) => void }) {
+  const st = useStore((s) => s.status);
+  const settings = useStore((s) => s.settings);
+  const init = useStore((s) => s.init);
+  const log = useStore((s) => s.log);
+  const errors = useStore((s) => s.errors);
+  const [recent, setRecent] = useState<any[]>([]);
+  useEffect(() => { call('stats:list').then((r) => setRecent(r.slice(0, 5))); }, [st.sessionId]);
+
+  const items: [string, boolean | null, string][] = [
+    ['Chrome 확장 연결', st.chrome, st.chrome ? `확장 v${st.extensionVersion || '?'}` : '연결 안 됨'],
+    ['제페토 로그인', st.loggedIn, st.loggedIn === null ? '확인 불가 (규칙 없음)' : st.loggedIn ? '로그인됨' : '로그인 필요'],
+    ['라이브 페이지 감지', st.liveDetected, st.pageTitle || st.pageUrl || '감지 안 됨'],
+    ['현재 방송 연결', st.broadcast === 'connected' ? true : st.broadcast === 'verifying' ? null : false, { idle: '연결 안 됨', verifying: '데이터 수집 검증 중', connected: '연결됨', error: '오류' }[st.broadcast] || ''],
+    ['채팅 수집', st.chatCollecting, st.chatCollecting ? `마지막 ${fmtTime(st.lastChatAt)}` : '수집 확인 안 됨'],
+    ['이벤트 수집', Object.values(st.eventsCollecting || {}).some((v) => v === true) ? true : null,
+      Object.entries(st.eventsCollecting || {}).map(([k, v]) => `${{ donation: '후원', join: '입장', boost: '부스트' }[k]}:${v === true ? '수집 중' : v === false ? '불가' : '미확인'}`).join(' · ')],
+    ['OBS 연결', st.obsClients > 0 ? true : st.overlayClients > 0 ? null : false, st.obsClients > 0 ? `브라우저 소스 ${st.obsClients}개` : st.overlayClients > 0 ? `오버레이 ${st.overlayClients}개 (OBS 확인 안 됨)` : '연결된 브라우저 소스 없음'],
+  ];
+
+  return (
+    <div className="grid2">
+      <div className="col">
+        <Card title="연결 상태" right={<div className="inline"><button onClick={() => safe(call('connect:chrome'))}>Chrome 실행</button><button className="primary" onClick={() => go('connect')}>방송 연결하기</button></div>}>
+          <ul className="status-list">
+            {items.map(([l, ok, d]) => <li key={l}><span className={`dot ${ok === null ? 'unk' : ok ? 'ok' : 'no'}`}><i /></span><b>{l}</b><span className="muted">{d}</span></li>)}
+          </ul>
+        </Card>
+        <Card title="활성 모듈">
+          <div className="chips">
+            {init.modules.map((m: any) => <span key={m.id} className={`chip ${settings.modules[m.id]?.enabled !== false ? 'on' : ''}`}>{m.name}</span>)}
+          </div>
+          {errors.length > 0 && <div className="warnbox">모듈 오류: {errors.slice(0, 3).map((e) => `${e.module} (${e.error})`).join(', ')} — 다른 모듈은 계속 동작합니다.</div>}
+        </Card>
+        <TestPanel />
+      </div>
+      <div className="col">
+        <Card title="통합 오버레이 미리보기"><Preview path="all" height={280} /></Card>
+        <Card title="실시간 이벤트 로그">
+          <div className="log">
+            {log.length === 0 && <p className="muted">아직 이벤트가 없습니다.</p>}
+            {log.slice(0, 60).map((e) => (
+              <div key={e.eventId} className={`logline ${e.source === 'test' ? 'test' : ''}`}>
+                <time>{new Date(e.timestamp).toLocaleTimeString('ko-KR')}</time>
+                <span className="tag">{TYPE_LABEL[e.eventType] || e.eventType}</span>
+                {e.source === 'test' && <span className="tag t">TEST</span>}
+                <b>{e.payload.nickname}</b> <span>{e.payload.message || e.payload.item || e.payload.kind || ''}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card title="최근 방송 기록">
+          {recent.length === 0 ? <p className="muted">저장된 방송 기록이 없습니다. 실제 방송을 연결하면 자동으로 기록됩니다.</p> : (
+            <table><tbody>{recent.map((s) => <tr key={s.id}><td>{fmtTime(s.started_at)}</td><td>채팅 {s.chats || 0}</td><td>후원 {s.donations || 0}</td><td>참여자 {s.uniqueViewers || 0}</td></tr>)}</tbody></table>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

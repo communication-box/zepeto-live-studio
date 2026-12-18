@@ -1,0 +1,95 @@
+{
+  "name": "zepeto-live-studio",
+  "productName": "ZEPETO LIVE STUDIO",
+  "version": "0.1.1",
+  "description": "제페토 라이브 방송 지원 프로그램",
+  "author": "ZEPETO LIVE STUDIO",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "dev:ui": "vite",
+    "build:ui": "vite build",
+    "start": "npm run build:ui && electron .",
+    "test": "node --test tests/*.test.js",
+    "dist": "npm run build:ui && node build/build-win.js",
+    "release": "npm run build:ui && node build/build-win.js --publish"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2",
+    "sql.js": "^1.12.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.4.11",
+    "electron-builder": "^26.0.12",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "resedit": "^2.0.3",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  },
+  "build": {
+    "appId": "com.zepetolivestudio.app",
+    "productName": "ZEPETO LIVE STUDIO",
+    "copyright": "Copyright © 2026 ZEPETO LIVE STUDIO",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "dist/**",
+      "overlay/**",
+      "rules/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "chrome-extension",
+        "to": "chrome-extension"
+      }
+    ],
+    "afterPack": "./build/after-pack.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "executableName": "ZepetoLiveStudio"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ZEPETO LIVE STUDIO",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "language": "1042",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "ZEPETO-LIVE-STUDIO-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "communication-box",
+        "repo": "zepeto-live-studio",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
