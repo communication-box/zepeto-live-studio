@@ -3,14 +3,14 @@ import { useStore, call, safe, patch, fmtTime } from '../api';
 import { Card, Toggle, Preview } from '../ui';
 
 const TYPE_LABEL: Record<string, string> = {
-  CHAT_MESSAGE: '채팅', DONATION: '후원', VIEWER_JOIN: '입장', BOOST: '부스트', GEM_PROGRESS: '젬 목표', RANKING_UPDATE: '순위',
+  CHAT_MESSAGE: '채팅', DONATION: '후원', VIEWER_JOIN: '입장', BOOST: '부스트', FOLLOW: '팔로우', GEM_PROGRESS: '젬 목표', RANKING_UPDATE: '순위',
   VIEWER_ROLE_CHANGED: '역할 변경', VIP_ASSIGNED: 'VIP 지정', VIP_REMOVED: 'VIP 해제', MANAGER_ASSIGNED: '매니저 지정', MANAGER_REMOVED: '매니저 해제',
 };
 
 export const TESTS: [string, string][] = [
   ['chat', '일반 채팅'], ['vipChat', 'VIP 채팅'], ['managerChat', '매니저 채팅'], ['bothChat', 'VIP+매니저 채팅'],
   ['join', '일반 입장'], ['vipJoin', 'VIP 입장'], ['managerJoin', '매니저 입장'], ['bothJoin', 'VIP+매니저 입장'],
-  ['donation', '후원'], ['specialDonation', '특별 후원'], ['boost', '부스트'], ['gemReached', '젬 목표 달성'], ['ranking', '순위 변경'],
+  ['donation', '후원'], ['specialDonation', '특별 후원'], ['boost', '부스트'], ['follow', '팔로우'], ['gemReached', '젬 목표 달성'], ['ranking', '순위 변경'],
 ];
 
 export function TestPanel() {
@@ -36,20 +36,19 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
   useEffect(() => { call('stats:list').then((r) => setRecent(r.slice(0, 5))); }, [st.sessionId]);
 
   const items: [string, boolean | null, string][] = [
-    ['Chrome 확장 연결', st.chrome, st.chrome ? `확장 v${st.extensionVersion || '?'}` : '연결 안 됨'],
-    ['제페토 로그인', st.loggedIn, st.loggedIn === null ? '확인 불가 (규칙 없음)' : st.loggedIn ? '로그인됨' : '로그인 필요'],
-    ['라이브 페이지 감지', st.liveDetected, st.pageTitle || st.pageUrl || '감지 안 됨'],
+    ['제페토 라이브 창', st.zepetoWindow || st.chrome, st.zepetoWindow ? '열림 (로그인 필요 없음)' : st.chrome ? 'Chrome 확장 연결됨' : '닫힘'],
+    ['내 방송 감지', st.liveDetected, st.liveDetected ? (st.pageTitle || st.castId) : '창에서 내 방송을 클릭하세요'],
     ['현재 방송 연결', st.broadcast === 'connected' ? true : st.broadcast === 'verifying' ? null : false, { idle: '연결 안 됨', verifying: '데이터 수집 검증 중', connected: '연결됨', error: '오류' }[st.broadcast] || ''],
     ['채팅 수집', st.chatCollecting, st.chatCollecting ? `마지막 ${fmtTime(st.lastChatAt)}` : '수집 확인 안 됨'],
     ['이벤트 수집', Object.values(st.eventsCollecting || {}).some((v) => v === true) ? true : null,
-      Object.entries(st.eventsCollecting || {}).map(([k, v]) => `${{ donation: '후원', join: '입장', boost: '부스트' }[k]}:${v === true ? '수집 중' : v === false ? '불가' : '미확인'}`).join(' · ')],
+      Object.entries(st.eventsCollecting || {}).map(([k, v]) => `${{ donation: '후원', join: '입장', boost: '부스트', follow: '팔로우' }[k]}:${v === true ? '수집 중' : v === false ? '불가' : '대기'}`).join(' · ')],
     ['OBS 연결', st.obsClients > 0 ? true : st.overlayClients > 0 ? null : false, st.obsClients > 0 ? `브라우저 소스 ${st.obsClients}개` : st.overlayClients > 0 ? `오버레이 ${st.overlayClients}개 (OBS 확인 안 됨)` : '연결된 브라우저 소스 없음'],
   ];
 
   return (
     <div className="grid2">
       <div className="col">
-        <Card title="연결 상태" right={<div className="inline"><button onClick={() => safe(call('connect:chrome'))}>Chrome 실행</button><button className="primary" onClick={() => go('connect')}>방송 연결하기</button></div>}>
+        <Card title="연결 상태" right={<div className="inline"><button onClick={() => go('connect')}>연결 화면</button><button className="primary" onClick={() => safe(call('zepeto:open'))}>{st.zepetoWindow ? '제페토 창 보기' : '▶ 방송 시작'}</button></div>}>
           <ul className="status-list">
             {items.map(([l, ok, d]) => <li key={l}><span className={`dot ${ok === null ? 'unk' : ok ? 'ok' : 'no'}`}><i /></span><b>{l}</b><span className="muted">{d}</span></li>)}
           </ul>

@@ -13,7 +13,7 @@ async function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zls-'));
   const db = new Database(dir);
   await db.open();
-  const studio = new Studio(db, { appVersion: '0.1.0' });
+  const studio = new Studio(db, { appVersion: '0.2.0' });
   const out = [];
   studio.on('overlay', (m) => out.push(m));
   return { dir, db, studio, out };
@@ -124,7 +124,7 @@ test('수집 규칙 검증', () => {
   assert.throws(() => validateRules({ version: '1.0.0', chat: { script: 'x' } }, '0.1.0'), /허용되지 않는/);
   assert.throws(() => validateRules({ version: '1.0.0', minAppVersion: '9.0.0' }, '0.1.0'), /이상이 필요/);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zls-r-'));
-  const rm = new RulesManager(dir, '0.1.0');
+  const rm = new RulesManager(dir, '0.2.0');
   const eff = rm.effective({ chat: { container: '#chat', item: '.msg', nickname: '', message: '.t' } });
   assert.deepStrictEqual(eff.chat, { container: '#chat', item: '.msg', message: '.t' });
 });
@@ -164,4 +164,59 @@ test('로컬 서버: 오버레이 페이지, 실시간 WebSocket, 확장 프로�
   await new Promise((r) => setTimeout(r, 50));
   assert.strictEqual(msgs[0].type, 'hello');
   ws.close(); ext.close(); server.stop(); db.close();
+});
+
+test('0.2.0: 선물 젬 값, 아이템 자동 등록, 팔로우, 공식 매니저 배지', async () => {
+  const { db, studio, out } = await setup();
+  studio.startSession();
+  studio.saveSetting('gemGoal', { target: 100, current: 0, autoAccumulate: true });
+  studio.engine.ingest({ eventId: 'g1', eventType: 'DONATION', source: 'zepeto-web', payload: { nickname: '설이', userId: 'abc123abc123', item: 'ZOY 마이크', count: 1 } });
+  assert.strictEqual(studio.settings.gemGoal.current, 0); // 젬 값 미설정
+  assert.strictEqual(out.find((m) => m.module === 'donation').data.gemsKnown, false);
+  assert.deepStrictEqual(studio.settings.knownGifts.map((g) => g.name), ['ZOY 마이크']);
+  studio.saveSetting('giftValues', { 'ZOY 마이크': 30 });
+  studio.engine.ingest({ eventId: 'g2', eventType: 'DONATION', source: 'zepeto-web', payload: { nickname: '설이', userId: 'abc123abc123', item: 'ZOY 마이크', count: 1 } });
+  assert.strictEqual(studio.settings.gemGoal.current, 30);
+  assert.strictEqual(studio.listViewers()[0].donation_amount, 30);
+
+  out.length = 0;
+  studio.engine.ingest({ eventId: 'f1', eventType: 'FOLLOW', source: 'zepeto-web', payload: { nickname: '유하리' } });
+  assert.strictEqual(out.find((m) => m.module === 'entry').data.role, 'follow');
+  assert.strictEqual(studio.findViewer({ nickname: '유하리' }).follow_count, 1);
+
+  studio.engine.ingest({ eventId: 'c1', eventType: 'CHAT_MESSAGE', source: 'zepeto-web', payload: { nickname: '로야', userId: 'def456def456', message: 'hi', zepetoManager: true, fanLevel: 6 } });
+  const v = studio.findViewer({ userId: 'def456def456' });
+  assert.strictEqual(v.zepeto_manager, 1);
+  assert.strictEqual(v.fan_level, 6);
+  const chat = out.filter((m) => m.module === 'chat').pop().data;
+  assert.ok(chat.style.badges.some((b) => b.role === 'zepetoManager'));
+  assert.strictEqual(db.all("SELECT * FROM events WHERE type='FOLLOW'").length, 1);
+  db.close();
+});
+
+test('0.1.x 데이터베이스가 0.2.0 구조로 자동 변환되고 백업된다', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zls-mig-'));
+  const { MIGRATIONS } = require('../electron/db');
+  const initSqlJs = require('sql.js');
+  const SQL = await initSqlJs();
+  const old = new SQL.Database();
+  old.exec(MIGRATIONS[0].sql);
+  old.run("INSERT INTO settings(key,value) VALUES('__schema','1')");
+  old.run("INSERT INTO viewers(key,nickname,is_vip) VALUES('nick:예전VIP','예전VIP',1)");
+  fs.writeFileSync(path.join(dir, 'zls.db'), Buffer.from(old.export()));
+  const db = new Database(dir);
+  await db.open();
+  const s = new Studio(db);
+  const v = s.listViewers({ role: 'vip' });
+  assert.strictEqual(v.length, 1);
+  assert.strictEqual(v[0].zepeto_manager, 0);
+  assert.ok(fs.readdirSync(path.join(dir, 'backups')).length === 1);
+  db.close();
+});
+
+test('수집 규칙: 기본 제페토 웹 규칙이 유효하고, 위험한 값은 거부된다', () => {
+  const def = require('../rules/default-rules.json');
+  assert.ok(validateRules(def, '0.2.0'));
+  assert.throws(() => validateRules({ version: '9.0.0', zepetoWeb: { evil: 'x' } }, '0.2.0'), /허용되지 않는/);
+  assert.throws(() => validateRules({ version: '9.0.0', liveStartUrl: 'https://evil.example/' }, '0.2.0'), /zepeto.me/);
 });

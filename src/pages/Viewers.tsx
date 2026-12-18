@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore, call, safe, patch, fmtTime, ROLE_LABEL, toast } from '../api';
-import { Card, Row, Color, Select, Text, AssetPick } from '../ui';
+import { Card, Row, Color, Select, Text, AssetPick, Toggle } from '../ui';
 import { setDesign } from './Chat';
 
 const roleOf = (v: any) => (v.is_vip && v.is_manager ? 'both' : v.is_vip ? 'vip' : v.is_manager ? 'manager' : 'normal');
@@ -28,6 +28,13 @@ function RoleDesign({ role }: { role: 'vip' | 'manager' }) {
       </Row>
       <div className="badge-demo"><span className="badge" style={{ background: r.color }}>{r.badge}</span><b style={{ color: r.nickColor }}>예시닉네임</b> 안녕하세요!</div>
       <p className="muted small">이 역할은 ZEPETO LIVE STUDIO 안에서만 쓰는 분류이며, 제페토 계정의 공식 {ROLE_LABEL[role]} 권한과는 관계가 없습니다.</p>
+      {role === 'manager' && <>
+        <h4>제페토 공식 매니저 표시</h4>
+        <p className="muted small">제페토 방송 화면에서 "매니저"로 표시되는 시청자는 자동으로 확인되어 목록에 "공식 매니저"로 표시됩니다. 위의 프로그램 내부 매니저와는 별개입니다.</p>
+        <Row label="오버레이에 배지 표시"><Toggle value={d.roles.zepetoManager?.show !== false} onChange={(v) => setDesign({ roles: { zepetoManager: { show: v } } })} /></Row>
+        <Row label="배지 문구"><Text value={d.roles.zepetoManager?.badge || ''} onChange={(v) => setDesign({ roles: { zepetoManager: { badge: v } } })} /></Row>
+        <Row label="배지 색상"><Color value={d.roles.zepetoManager?.color || '#6b7280'} onChange={(v) => setDesign({ roles: { zepetoManager: { color: v } } })} /></Row>
+      </>}
     </Card>
   );
 }
@@ -44,7 +51,7 @@ function Detail({ v, onClose, reload }: { v: any; onClose: () => void; reload: (
       <header><h3>{v.nickname}</h3><button onClick={onClose}>닫기</button></header>
       <p className="muted small">{v.user_id ? `사용자 식별 정보: ${v.user_id}` : '고유 식별 정보가 수집되지 않아 닉네임으로 관리합니다. 닉네임이 바뀌거나 같은 닉네임을 쓰는 다른 사람은 구분할 수 없습니다.'}</p>
       <div className="mini-stats">
-        <span>채팅 <b>{v.chat_count}</b></span><span>후원 <b>{v.donation_count}</b></span><span>확인된 후원 젬 <b>{v.donation_amount}</b></span><span>입장 <b>{v.visit_count}</b></span>
+        <span>채팅 <b>{v.chat_count}</b></span><span>후원 <b>{v.donation_count}</b></span><span>후원 젬 <b>{v.donation_amount}</b></span><span>팔로우 <b>{v.follow_count || 0}</b></span>{v.zepeto_manager ? <span>제페토 공식 매니저</span> : null}{v.fan_level ? <span>팬 레벨 <b>{v.fan_level}</b></span> : null}
       </div>
       <p className="muted small">VIP 지정: {fmtTime(v.vip_since)} · 매니저 지정: {fmtTime(v.manager_since)} · 마지막 활동: {fmtTime(v.last_seen)}</p>
       <Row label="메모"><textarea value={memo} onChange={(e) => setMemo(e.target.value)} rows={3} /></Row>
@@ -133,7 +140,7 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
         <table className="viewers">
           <thead><tr>
             <th><input type="checkbox" checked={list.length > 0 && sel.size === list.length} onChange={(e) => setSel(e.target.checked ? new Set(list.map((v) => v.key)) : new Set())} /></th>
-            <th></th><th>닉네임</th><th>역할</th><th>채팅</th><th>후원</th><th>확인된 젬</th><th>입장</th><th>마지막 활동</th><th>메모</th>
+            <th></th><th>닉네임</th><th>역할</th><th>채팅</th><th>후원</th><th>후원 젬</th><th>팔로우</th><th>마지막 활동</th><th>메모</th>
           </tr></thead>
           <tbody>
             {list.length === 0 && <tr><td colSpan={10} className="muted center">{fixedRole && !showAll ? `지정된 ${ROLE_LABEL[fixedRole]}가 없습니다. 위에서 닉네임으로 추가하거나 "전체 시청자에서 선택"을 누르세요.` : '아직 수집된 시청자가 없습니다.'}</td></tr>}
@@ -142,8 +149,8 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
                 <td><input type="checkbox" checked={sel.has(v.key)} onChange={(e) => { const n = new Set(sel); e.target.checked ? n.add(v.key) : n.delete(v.key); setSel(n); }} /></td>
                 <td>{v.profile ? <img className="pf" src={v.profile} alt="" /> : <span className="pf" />}</td>
                 <td><a onClick={() => setDetail(v)}>{v.nickname}</a>{!v.user_id && <small className="muted" title="고유 식별 정보 없음"> (닉네임 기준)</small>}</td>
-                <td><span className={`role r-${roleOf(v)}`}>{ROLE_LABEL[roleOf(v)]}</span></td>
-                <td>{v.chat_count}</td><td>{v.donation_count}</td><td>{v.donation_amount}</td><td>{v.visit_count}</td>
+                <td><span className={`role r-${roleOf(v)}`}>{ROLE_LABEL[roleOf(v)]}</span>{v.zepeto_manager ? <span className="role" title="제페토 방송 화면에 매니저로 표시된 시청자"> 공식 매니저</span> : null}{v.fan_level ? <small className="muted"> Lv.{v.fan_level}</small> : null}</td>
+                <td>{v.chat_count}</td><td>{v.donation_count}</td><td>{v.donation_amount}</td><td>{v.follow_count ? '✓' : ''}</td>
                 <td>{fmtTime(v.last_seen)}</td><td className="memo">{v.memo}</td>
               </tr>
             ))}

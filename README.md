@@ -1,6 +1,6 @@
 # ZEPETO LIVE STUDIO
 
-제페토 라이브 방송용 Windows 방송 지원 프로그램. 채팅·후원·입장·부스트 이벤트를 모아 직접 디자인한 OBS 오버레이로 출력하고, VIP·매니저를 프로그램 안에서 관리합니다. 자동 업데이트를 지원합니다.
+제페토 라이브 방송용 Windows 방송 지원 프로그램. 프로그램 안에서 제페토 라이브 웹 화면을 열어(로그인 불필요) 채팅·선물·부스트·팔로우를 가져오고, 직접 디자인한 OBS 오버레이로 출력하며, VIP·매니저를 프로그램 안에서 관리합니다. 자동 업데이트를 지원합니다.
 
 - 사용법: [docs/사용설명서.md](docs/사용설명서.md)
 - 새 버전 배포와 자동 업데이트: [docs/업데이트_배포_가이드.md](docs/업데이트_배포_가이드.md)
@@ -18,8 +18,9 @@
 | `electron/updater.js` | 자동 업데이트(electron-updater) |
 | `overlay/` | OBS 브라우저 소스용 오버레이 (투명 배경, 실시간 반영, 자동 재연결) |
 | `src/` | 관리 화면 (React + TypeScript) |
-| `chrome-extension/` | 제페토 페이지에서 채팅/이벤트를 읽는 Chrome 확장 (MV3) |
-| `rules/default-rules.json` | 기본 수집 규칙 (아직 검증되지 않아 비어 있음) |
+| `electron/zepeto-collector.js`, `zepeto-preload.js` | 프로그램 안의 제페토 라이브 창에서 채팅·선물·부스트·팔로우를 읽는 수집기 (로그인 불필요) |
+| `chrome-extension/` | 예비: Chrome 확장 방식 수집기 (MV3) |
+| `rules/default-rules.json` | 수집 규칙 (제페토 웹 화면 구조). main 브랜치의 이 파일을 고치면 설치된 프로그램이 3시간 안에 자동으로 받아감 |
 
 기술 선택 변경: 데이터베이스는 네이티브 모듈 대신 WebAssembly SQLite(sql.js)를 사용합니다. 네이티브 모듈은 Electron 버전마다 다시 컴파일해야 해서 설치 파일 빌드와 자동 업데이트를 복잡하게 만들기 때문입니다. 데이터는 표준 SQLite 파일(`zls.db`)로 저장됩니다.
 

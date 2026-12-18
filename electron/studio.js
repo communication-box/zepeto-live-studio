@@ -33,7 +33,9 @@ class Studio extends EventEmitter {
       pageTitle: '',
       broadcast: 'idle', // idle | verifying | connected | error
       chatCollecting: false,
-      eventsCollecting: { donation: null, join: null, boost: null }, // null=미확인, false=수집 불가, true=수집 중
+      eventsCollecting: { donation: null, join: null, boost: null, follow: null }, // null=미확인, false=수집 불가, true=수집 중
+      zepetoWindow: false, // 프로그램 안의 제페토 라이브 창
+      castId: null,
       obsClients: 0,
       overlayClients: 0,
       lastError: '',
@@ -121,6 +123,10 @@ class Studio extends EventEmitter {
         p.nickname || v.nickname, p.profile || null, now, v.key,
       ]);
     }
+    // 채팅에 표시되는 제페토 공식 매니저 여부와 팬 레벨 (채팅에서만 확인 가능)
+    if (p.zepetoManager !== undefined) this.db.run('UPDATE viewers SET zepeto_manager=? WHERE key=?', [p.zepetoManager ? 1 : 0, v.key]);
+    if (p.fanLevel !== undefined) this.db.run('UPDATE viewers SET fan_level=? WHERE key=?', [p.fanLevel, v.key]);
+    v = this.db.get('SELECT * FROM viewers WHERE key=?', [v.key]) || v;
     return v;
   }
 
@@ -136,6 +142,8 @@ class Studio extends EventEmitter {
       },
       custom,
       identified: Boolean(row?.user_id),
+      zepetoManager: Boolean(row?.zepeto_manager),
+      fanLevel: row?.fan_level ?? null,
     };
   }
 
@@ -219,6 +227,8 @@ class Studio extends EventEmitter {
       const order = d.roles.badgeOrder || ['manager', 'vip'];
       const active = order.filter((r) => viewer.roles[r]);
       for (const r of active) badges.push({ text: d.roles[r].badge, color: d.roles[r].color, role: r });
+      const zm = d.roles.zepetoManager;
+      if (viewer.zepetoManager && zm?.show) badges.push({ text: zm.badge, color: zm.color, role: 'zepetoManager' });
       // 두 역할을 모두 가진 경우 entryPriority 역할의 디자인을 우선 사용 (효과 중복 방지)
       let primary = active[0];
       if (viewer.roles.vip && viewer.roles.manager) primary = d.roles.both.entryPriority || 'vip';
@@ -266,11 +276,26 @@ class Studio extends EventEmitter {
   installHandlers() {
     const E = this.engine;
 
+    // 0) 선물 젬 값: 화면에 젬 수량이 없으면 아이템별로 지정한 값을 사용
+    E.use('gifts', (ctx) => {
+      const { event: e, isTest } = ctx;
+      if (e.eventType !== 'DONATION') return;
+      const p = e.payload;
+      if (p.gems === undefined && p.item) {
+        const v = this.settings.giftValues[p.item];
+        p.gems = Number.isFinite(v) ? v * (p.count || 1) : 0;
+        p.gemsKnown = Number.isFinite(v);
+      } else p.gemsKnown = p.gems !== undefined;
+      if (!isTest && p.item && !this.settings.knownGifts.some((g) => g.name === p.item)) {
+        this.saveSetting('knownGifts', [...this.settings.knownGifts, { name: p.item, image: p.itemImage || '', firstSeen: Date.now() }]);
+      }
+    });
+
     // 1) 시청자 식별 및 누적 (실제 데이터만 DB에 반영)
     E.use('viewers', (ctx) => {
       const { event: e, isTest } = ctx;
       const p = e.payload;
-      if (!p.nickname || !['CHAT_MESSAGE', 'DONATION', 'VIEWER_JOIN', 'BOOST'].includes(e.eventType)) return;
+      if (!p.nickname || !['CHAT_MESSAGE', 'DONATION', 'VIEWER_JOIN', 'BOOST', 'FOLLOW'].includes(e.eventType)) return;
       if (isTest) {
         const row = this.findViewer(p) || { nickname: p.nickname, custom: '{}' };
         ctx.viewer = this.viewerView(row, p.testRoles || null);
@@ -281,6 +306,7 @@ class Studio extends EventEmitter {
         CHAT_MESSAGE: 'chat_count=chat_count+1',
         DONATION: 'donation_count=donation_count+1, donation_amount=donation_amount+?',
         VIEWER_JOIN: 'visit_count=visit_count+1',
+        FOLLOW: 'follow_count=follow_count+1',
         BOOST: null,
       }[e.eventType];
       if (inc) {
@@ -298,7 +324,7 @@ class Studio extends EventEmitter {
         e.eventId, this.sessionId, e.eventType, ctx.viewer?.key || null, JSON.stringify(e.payload), e.timestamp,
       ]);
       if (e.eventType === 'CHAT_MESSAGE') { this.status.chatCollecting = true; this.status.lastChatAt = Date.now(); }
-      const map = { DONATION: 'donation', VIEWER_JOIN: 'join', BOOST: 'boost' };
+      const map = { DONATION: 'donation', VIEWER_JOIN: 'join', BOOST: 'boost', FOLLOW: 'follow' };
       if (map[e.eventType]) this.status.eventsCollecting[map[e.eventType]] = true;
     });
 
@@ -329,7 +355,7 @@ class Studio extends EventEmitter {
       const special = gems >= (d.specialThreshold || Infinity) || Boolean(p.special);
       this.broadcast('donation', {
         id: e.eventId, nickname: p.nickname, profile: p.profile || '', item: p.item || '', itemImage: p.itemImage || '',
-        count: p.count || 1, gems, message: p.message || '', ts: e.timestamp, special,
+        count: p.count || 1, gems, gemsKnown: p.gemsKnown !== false, message: p.message || '', ts: e.timestamp, special,
         mergeKey: `${p.nickname}|${p.item}`, style: this.resolveStyle(ctx.viewer),
         roleSpecial: Boolean(ctx.viewer && (ctx.viewer.roles.vip || ctx.viewer.roles.manager)),
       }, isTest);
@@ -380,6 +406,19 @@ class Studio extends EventEmitter {
       if (e.eventType !== 'BOOST' || !this.moduleOn('boost')) return;
       const p = e.payload;
       this.broadcast('boost', { id: e.eventId, nickname: p.nickname, kind: p.kind || '부스트', count: p.count || 1, image: p.itemImage || '', style: this.resolveStyle(ctx.viewer) }, isTest);
+    });
+
+    // 7-1) 팔로우 알림 (입장 알림 영역에 표시)
+    E.use('follow', (ctx) => {
+      const { event: e, isTest } = ctx;
+      if (e.eventType !== 'FOLLOW' || !this.moduleOn('entry')) return;
+      const d = this.settings.design.entry;
+      if (d.followEnabled === false) return;
+      const style = this.resolveStyle(ctx.viewer);
+      this.broadcast('entry', {
+        id: e.eventId, nickname: e.payload.nickname, profile: e.payload.profile || '', role: 'follow', primary: 'follow',
+        text: (d.followText || '{nick}님이 팔로우했어요!').replace(/\{nick\}/g, e.payload.nickname), style, sound: d.followSound || '',
+      }, isTest);
     });
 
     // 8) 참여 순위
@@ -449,6 +488,7 @@ class Studio extends EventEmitter {
         SUM(CASE WHEN e.type='DONATION' THEN 1 ELSE 0 END) AS donations,
         SUM(CASE WHEN e.type='VIEWER_JOIN' THEN 1 ELSE 0 END) AS joins,
         SUM(CASE WHEN e.type='BOOST' THEN 1 ELSE 0 END) AS boosts,
+        SUM(CASE WHEN e.type='FOLLOW' THEN 1 ELSE 0 END) AS follows,
         COUNT(DISTINCT e.viewer_key) AS uniqueViewers
        FROM sessions s LEFT JOIN events e ON e.session_id=s.id GROUP BY s.id ORDER BY s.started_at DESC LIMIT 200`
     );
@@ -510,9 +550,10 @@ class Studio extends EventEmitter {
       vipJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: 'VIP ' + nick } },
       managerJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: '매니저 ' + nick } },
       bothJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: '왕관 ' + nick } },
-      donation: { eventType: 'DONATION', payload: { nickname: nick, item: '하트', count: 3, gems: 30, message: '응원해요!' } },
-      specialDonation: { eventType: 'DONATION', payload: { nickname: nick, item: '왕관', count: 1, gems: 500, message: '최고예요!!', special: true } },
-      boost: { eventType: 'BOOST', payload: { nickname: nick, kind: '라이브 부스트', count: 1 } },
+      donation: { eventType: 'DONATION', payload: { nickname: nick, item: 'ZOY 마이크', count: 1 } },
+      specialDonation: { eventType: 'DONATION', payload: { nickname: nick, item: '왕관', count: 1, gems: 500, special: true } },
+      boost: { eventType: 'BOOST', payload: { nickname: nick, kind: '부스트', count: 1 } },
+      follow: { eventType: 'FOLLOW', payload: { nickname: nick } },
       gemReached: { eventType: 'GEM_PROGRESS', payload: { gems: this.settings.gemGoal.target, reached: true } },
       ranking: null,
     };

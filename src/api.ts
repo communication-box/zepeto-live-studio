@@ -30,6 +30,7 @@ export async function boot() {
   window.zls.on('update', (update) => set({ update }));
   window.zls.on('event', (e) => set({ log: [e, ...store.log].slice(0, 200) }));
   window.zls.on('moduleError', (err) => set({ errors: [{ ...err, at: Date.now() }, ...store.errors].slice(0, 20) }));
+  window.zls.on('notice', (msg) => toast(String(msg)));
 }
 
 export function useStore<T>(sel: (s: Store) => T): T {

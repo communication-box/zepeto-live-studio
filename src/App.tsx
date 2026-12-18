@@ -74,8 +74,8 @@ export default function App() {
       </aside>
       <main>
         <header className="topbar">
-          <StatusDot ok={st.chrome} label="Chrome" />
-          <StatusDot ok={st.liveDetected} label="라이브 페이지" />
+          <StatusDot ok={st.zepetoWindow || st.chrome} label="제페토 창" />
+          <StatusDot ok={st.liveDetected} label="내 방송" />
           <StatusDot ok={st.broadcast === 'connected' ? true : st.broadcast === 'verifying' ? null : false} label={st.broadcast === 'verifying' ? '검증 중' : '방송 연결'} />
           <StatusDot ok={st.chatCollecting} label="채팅 수집" />
           <StatusDot ok={st.obsClients > 0 ? true : st.overlayClients > 0 ? null : false} label={`OBS ${st.obsClients || 0}`} />

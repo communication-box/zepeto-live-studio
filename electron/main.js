@@ -1,5 +1,5 @@
 // Electron 메인 프로세스
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -153,6 +153,145 @@ function detach() {
   pushStatus();
 }
 
+// ---------- 프로그램 안의 제페토 라이브 창 ----------
+// 확장 프로그램 없이, 프로그램이 직접 연 창에서 채팅·후원·부스트·팔로우를 읽는다. 로그인은 필요 없다.
+let zw = null;
+let zwFirstEventTimer = null;
+// 제페토 웹 채팅은 오래 켜 두면 갱신이 멈추는 경우가 있어(2026-12-18 확인), 일정 시간 새 줄이 없으면 창을 새로고침한다
+const ZW_STALL_MS = 3 * 60 * 1000;
+let zwLastIndex = -1;
+let zwLastChange = Date.now();
+
+function zepetoRules() {
+  const r = currentRules();
+  return r.zepetoWeb || null;
+}
+
+function openZepetoWindow() {
+  if (zw && !zw.isDestroyed()) {
+    if (zw.isMinimized()) zw.restore();
+    zw.show();
+    zw.focus();
+    return { ok: true, reopened: true };
+  }
+  const start = currentRules().liveStartUrl || studio.settings.collector.liveUrl || 'https://web.zepeto.me/ko/live';
+  zw = new BrowserWindow({
+    width: 1100, height: 820, minWidth: 420, minHeight: 500,
+    title: '제페토 라이브 - ZEPETO LIVE STUDIO',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'zepeto-preload.js'),
+      contextIsolation: true, nodeIntegration: false, sandbox: false,
+      partition: 'persist:zepeto', // 프로그램 본체와 분리된 저장 공간
+      backgroundThrottling: false, // 창을 내리거나 가려도 수집이 멈추지 않도록
+    },
+  });
+  // 제페토 사이트 밖으로 나가는 링크는 기본 브라우저로 연다
+  zw.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/([\w-]+\.)*zepeto\.me\//.test(url)) { zw.loadURL(url).catch(() => {}); return { action: 'deny' }; }
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  zw.webContents.on('will-navigate', (e, url) => {
+    if (!/^https:\/\/([\w-]+\.)*zepeto\.me\//.test(url) && !/^https:\/\/([\w-]+\.)*(naver|zepeto)\.(com|io|me)\//.test(url)) { e.preventDefault(); shell.openExternal(url); }
+  });
+  zw.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
+    if (!isMain || code === -3) return;
+    studio.status.lastError = `제페토 페이지를 열지 못했습니다 (${desc}). 인터넷 연결을 확인하세요. 10초 뒤 다시 시도합니다.`;
+    pushStatus();
+    setTimeout(() => { if (zw && !zw.isDestroyed()) zw.loadURL(url).catch(() => {}); }, 10000);
+  });
+  zw.webContents.on('render-process-gone', () => {
+    studio.status.lastError = '제페토 창이 비정상 종료되어 다시 엽니다.';
+    pushStatus();
+    setTimeout(() => { if (zw && !zw.isDestroyed()) zw.webContents.reload(); }, 2000);
+  });
+  zw.on('closed', () => {
+    zw = null;
+    studio.status.zepetoWindow = false;
+    studio.status.liveDetected = false;
+    if (studio.status.broadcast !== 'idle' && !studio.status.chrome) {
+      studio.status.broadcast = 'idle';
+      studio.status.chatCollecting = false;
+      studio.endSession();
+    }
+    pushStatus();
+  });
+  // 일반 Chrome과 같은 브라우저 정보로 접속 (프로그램 이름은 붙이지 않음)
+  zw.webContents.setUserAgent(zw.webContents.getUserAgent().replace(/\s(zepeto-live-studio|Electron)\/\S+/gi, ''));
+  zw.webContents.on('did-finish-load', () => {
+    if (/제페토 페이지를 열지 못했습니다|비정상 종료/.test(studio.status.lastError)) { studio.status.lastError = ''; pushStatus(); }
+  });
+  zw.loadURL(start).catch(() => {});
+  studio.status.zepetoWindow = true;
+  studio.status.lastError = '';
+  pushStatus();
+  return { ok: true };
+}
+
+function onZepetoStatus(s) {
+  const st = studio.status;
+  if (s.type === 'page') {
+    st.liveDetected = false;
+    st.pageUrl = String(s.url || '').slice(0, 300);
+    if (st.broadcast !== 'idle') { st.broadcast = 'idle'; st.chatCollecting = false; studio.endSession(); }
+  } else if (s.type === 'waiting' || s.type === 'attached') {
+    const changed = st.castId !== s.castId;
+    st.liveDetected = true;
+    st.castId = String(s.castId || '');
+    st.pageTitle = String(s.title || '').replace(/\s*-\s*ZEPETO Live\s*$/i, '').slice(0, 200);
+    st.pageUrl = `https://web.zepeto.me/live/${st.castId}`;
+    if (changed && studio.sessionId) studio.endSession(); // 다른 방송으로 옮긴 경우 이전 기록 종료
+    if (s.type === 'attached') { zwLastIndex = -1; zwLastChange = Date.now(); }
+    if (s.type === 'attached' && st.broadcast !== 'connected') {
+      st.broadcast = 'verifying';
+      st.chatCollecting = false;
+      st.lastError = '';
+      st.eventsCollecting = { donation: null, join: false, boost: null, follow: null }; // 웹 화면에는 입장 알림이 표시되지 않음
+      const streamer = st.pageTitle.split(' - ')[0] || '';
+      studio.saveSetting('collector', { ...studio.settings.collector, lastCastId: st.castId, lastStreamer: streamer });
+      clearTimeout(zwFirstEventTimer);
+      zwFirstEventTimer = setTimeout(() => {
+        if (studio.status.broadcast === 'verifying') {
+          studio.status.lastError = '방송에 연결했지만 1분 동안 새 채팅이나 이벤트가 없습니다. 방송이 진행 중인지 확인하세요.';
+          pushStatus();
+        }
+      }, 60000);
+    }
+  } else if (s.type === 'heartbeat') {
+    if (s.maxIndex !== zwLastIndex) { zwLastIndex = s.maxIndex; zwLastChange = Date.now(); }
+    else if ((st.broadcast === 'connected' || st.broadcast === 'verifying') && Date.now() - zwLastChange > ZW_STALL_MS && zw && !zw.isDestroyed()) {
+      zwLastChange = Date.now();
+      zwLastIndex = -1;
+      zw.webContents.reload();
+      studio.engine.emit('notice', '채팅이 3분 동안 멈춰 있어 제페토 창을 새로고침했습니다.');
+    }
+    return;
+  } else if (s.type === 'left') {
+    st.liveDetected = false;
+    if (st.broadcast !== 'idle') { st.broadcast = 'idle'; st.chatCollecting = false; studio.endSession(); }
+  }
+  pushStatus();
+}
+
+function onZepetoEvent(ev) {
+  if (!ev || typeof ev !== 'object') return;
+  const r = studio.engine.ingest({ ...ev, source: 'zepeto-web' });
+  const st = studio.status;
+  if (r.ok && st.broadcast === 'verifying') {
+    st.broadcast = 'connected';
+    st.lastError = '';
+    studio.startSession();
+  }
+  if (r.ok && !studio.sessionId && st.broadcast === 'connected') studio.startSession();
+  pushStatus();
+}
+
+ipcMain.handle('zw:rules', (e) => (zw && e.sender === zw.webContents ? zepetoRules() : null));
+ipcMain.on('zw:event', (e, ev) => { if (zw && e.sender === zw.webContents) onZepetoEvent(ev); });
+ipcMain.on('zw:status', (e, s) => { if (zw && e.sender === zw.webContents && s && typeof s === 'object') onZepetoStatus(s); });
+
 // ---------- 창 ----------
 function createWindow() {
   win = new BrowserWindow({
@@ -164,6 +303,7 @@ function createWindow() {
   });
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  win.on('closed', () => { if (zw && !zw.isDestroyed()) zw.destroy(); });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
@@ -252,6 +392,34 @@ function ipc() {
     app.exit(0);
   });
 
+  h('zepeto:open', () => openZepetoWindow());
+  h('zepeto:close', () => { if (zw && !zw.isDestroyed()) zw.close(); return true; });
+  h('zepeto:openLast', () => {
+    const id = studio.settings.collector.lastCastId;
+    if (!id) throw new Error('이전에 연결한 방송이 없습니다');
+    openZepetoWindow();
+    zw.loadURL(`https://web.zepeto.me/ko/live/${encodeURIComponent(id)}`).catch(() => {});
+    return true;
+  });
+  h('zepeto:openCast', (input) => {
+    const m = String(input || '').match(/(?:live\/)?(\d{5,})/);
+    if (!m) throw new Error('방송 링크나 방송 번호를 확인하세요');
+    openZepetoWindow();
+    zw.loadURL(`https://web.zepeto.me/ko/live/${m[1]}`).catch(() => {});
+    return true;
+  });
+  h('gifts:setValue', (name, value) => {
+    const v = { ...studio.settings.giftValues };
+    if (value === null || value === '' || !Number.isFinite(Number(value))) delete v[name]; else v[name] = Math.max(0, Math.floor(Number(value)));
+    studio.saveSetting('giftValues', v);
+    return v;
+  });
+  h('gifts:add', (name) => {
+    name = String(name || '').trim();
+    if (!name) throw new Error('아이템 이름을 입력하세요');
+    if (!studio.settings.knownGifts.some((g) => g.name === name)) studio.saveSetting('knownGifts', [...studio.settings.knownGifts, { name, image: '', firstSeen: Date.now(), manual: true }]);
+    return studio.settings.knownGifts;
+  });
   h('connect:chrome', () => launchChrome(studio.settings.collector.liveUrl));
   h('connect:attach', () => attach());
   h('connect:detach', () => detach());
@@ -259,7 +427,7 @@ function ipc() {
     if (!server.sendToExtension({ type: 'pick', field })) throw new Error('Chrome 확장 프로그램이 연결되어 있지 않습니다');
   });
   h('rules:save', (overrides) => { studio.saveSetting('collectorRules', overrides); server.sendToExtension({ type: 'rules', protocol: EXTENSION_PROTOCOL, rules: currentRules() }); return currentRules(); });
-  h('rules:refresh', async () => { const r = await rules.refresh(studio.settings.collector.rulesUrl); pushStatus(); server.sendToExtension({ type: 'rules', protocol: EXTENSION_PROTOCOL, rules: currentRules() }); return { ...r, rules: currentRules() }; });
+  h('rules:refresh', async () => { const r = await rules.refresh(studio.settings.collector.rulesUrl); pushStatus(); if (zw && !zw.isDestroyed()) zw.webContents.send('zw:rules', zepetoRules()); server.sendToExtension({ type: 'rules', protocol: EXTENSION_PROTOCOL, rules: currentRules() }); return { ...r, rules: currentRules() }; });
   h('open:extensionDir', () => shell.openPath(extensionDir()));
   h('open:url', (u) => { if (/^https?:\/\//.test(u)) shell.openExternal(u); });
   h('clipboard', (text) => clipboard.writeText(String(text)));
@@ -289,6 +457,7 @@ app.whenReady().then(async () => {
   studio.on('status', pushStatus);
   studio.engine.on('processed', (e) => send('event', studio.engine.log[0]));
   studio.engine.on('moduleError', (err) => send('moduleError', err));
+  studio.engine.on('notice', (msg) => send('notice', msg));
 
   ipc();
   createWindow();
@@ -309,8 +478,12 @@ app.whenReady().then(async () => {
     }
   }, 30000);
 
-  rules.refresh(studio.settings.collector.rulesUrl).then(pushStatus);
-  setInterval(() => rules.refresh(studio.settings.collector.rulesUrl), 6 * 3600 * 1000);
+  const refreshRules = () => rules.refresh(studio.settings.collector.rulesUrl).then((r) => {
+    if (r.updated && zw && !zw.isDestroyed()) zw.webContents.send('zw:rules', zepetoRules());
+    pushStatus();
+  });
+  refreshRules();
+  setInterval(refreshRules, 3 * 3600 * 1000);
 
   updater = setupUpdater({
     send, isBroadcasting: () => studio.status.broadcast === 'connected', getSettings: () => studio.settings.updates,

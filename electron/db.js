@@ -45,6 +45,15 @@ const MIGRATIONS = [
       CREATE INDEX idx_events_viewer ON events(viewer_key);
     `,
   },
+  {
+    // 0.2.0: 제페토 웹에서 확인되는 공식 매니저 표시와 팬 레벨 저장
+    version: 2,
+    sql: `
+      ALTER TABLE viewers ADD COLUMN zepeto_manager INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE viewers ADD COLUMN fan_level INTEGER;
+      ALTER TABLE viewers ADD COLUMN follow_count INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];
 
 class Database {

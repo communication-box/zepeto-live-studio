@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { EventEmitter } = require('events');
 
 const EVENT_TYPES = [
-  'CHAT_MESSAGE', 'DONATION', 'VIEWER_JOIN', 'BOOST', 'RANKING_UPDATE', 'GEM_PROGRESS',
+  'CHAT_MESSAGE', 'DONATION', 'VIEWER_JOIN', 'BOOST', 'FOLLOW', 'RANKING_UPDATE', 'GEM_PROGRESS',
   'VIEWER_ROLE_CHANGED', 'VIP_ASSIGNED', 'VIP_REMOVED', 'MANAGER_ASSIGNED', 'MANAGER_REMOVED',
 ];
 
@@ -41,10 +41,10 @@ class EventEngine extends EventEmitter {
     if (!raw || typeof raw !== 'object') throw new Error('이벤트 형식이 올바르지 않습니다');
     if (!EVENT_TYPES.includes(raw.eventType)) throw new Error(`알 수 없는 이벤트 유형: ${raw.eventType}`);
     const payload = raw.payload && typeof raw.payload === 'object' ? { ...raw.payload } : {};
-    for (const k of ['nickname', 'message', 'item', 'kind', 'userId', 'profile']) {
+    for (const k of ['nickname', 'message', 'item', 'kind', 'userId', 'profile', 'itemImage']) {
       if (payload[k] != null) payload[k] = String(payload[k]).slice(0, 500);
     }
-    for (const k of ['amount', 'gems', 'count']) {
+    for (const k of ['amount', 'gems', 'count', 'fanLevel']) {
       if (payload[k] != null) payload[k] = Math.max(0, Math.floor(Number(payload[k]) || 0));
     }
     return {

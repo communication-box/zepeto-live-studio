@@ -3,12 +3,38 @@ import { useStore, patch, call, safe, ROLE_LABEL } from '../api';
 import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick } from '../ui';
 import { setDesign } from './Chat';
 
-const CollectNote = ({ k }: { k: 'donation' | 'join' | 'boost' }) => {
+const CollectNote = ({ k }: { k: 'donation' | 'join' | 'boost' | 'follow' }) => {
   const v = useStore((s) => s.status.eventsCollecting?.[k]);
-  if (v === true) return <div className="okbox">실제 방송에서 이벤트가 수집되고 있습니다.</div>;
-  if (v === false) return <div className="warnbox">현재 수집 규칙으로는 이 이벤트를 수집할 수 없습니다. 자동 표시는 동작하지 않으며, 테스트 모드로만 디자인을 확인할 수 있습니다. [방송 연결 &gt; 수집 규칙]에서 지정할 수 있습니다.</div>;
-  return <div className="warnbox">아직 실제 방송에서 이 이벤트의 수집이 확인되지 않았습니다. 실제 이벤트가 수집되는 경우에만 자동으로 표시됩니다.</div>;
+  if (k === 'join') return <div className="warnbox">제페토 웹 화면에는 시청자 입장 알림이 표시되지 않아, 프로그램 안의 제페토 창으로는 입장을 수집할 수 없습니다. 이 화면의 설정은 팔로우 알림과 (예비 방식으로 입장이 수집되는 경우의) 입장 알림에 쓰입니다.</div>;
+  if (v === true) return <div className="okbox">이번 방송에서 실제로 수집되고 있습니다.</div>;
+  return <div className="muted small">이번 방송에서 아직 이 알림이 나오지 않았습니다. 실제로 수집된 경우에만 자동으로 표시됩니다.</div>;
 };
+
+function GiftValues() {
+  const s = useStore((x) => x.settings);
+  const [name, setName] = useState('');
+  const known: any[] = s.knownGifts || [];
+  const values = s.giftValues || {};
+  return (
+    <Card title="아이템별 젬 값">
+      <p className="muted small">제페토 화면에는 "OO님이 ZOY 마이크 선물을 보냈어요"처럼 아이템 이름만 나오고 젬 수량은 나오지 않습니다. 아이템별 젬 값을 정해 두면 젬 목표, 순위, 통계에 반영됩니다. 정하지 않은 아이템은 0젬으로 계산하고 "젬 값 미설정"으로 표시합니다. 실제 방송에서 받은 아이템은 자동으로 목록에 추가됩니다.</p>
+      <table>
+        <thead><tr><th></th><th>아이템</th><th>젬 값</th></tr></thead>
+        <tbody>
+          {known.length === 0 && <tr><td colSpan={3} className="muted center">아직 받은 선물이 없습니다. 실제 방송에서 선물이 들어오면 여기에 추가됩니다.</td></tr>}
+          {known.map((g) => (
+            <tr key={g.name}>
+              <td>{g.image ? <img src={g.image} alt="" style={{ width: 22, height: 22 }} /> : null}</td>
+              <td>{g.name}</td>
+              <td><input type="number" min={0} style={{ width: 110 }} placeholder="미설정" defaultValue={values[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setValue', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="inline" style={{ marginTop: 8 }}><input placeholder="아이템 이름 직접 추가 (예: ZOY 마이크)" value={name} onChange={(e) => setName(e.target.value)} /><button onClick={async () => { await safe(call('gifts:add', name)); setName(''); }}>추가</button></div>
+    </Card>
+  );
+}
 
 export function DonationPage() {
   const d = useStore((s) => s.settings.design);
@@ -17,6 +43,7 @@ export function DonationPage() {
     <div className="col">
       <ModuleHeader id="donation" path="donation" title="후원 관리" desc="실제로 수집된 후원 이벤트를 알림으로 표시합니다. 여러 후원은 대기열로 차례대로 표시되고, 같은 후원자의 같은 아이템은 묶어서 표시됩니다." />
       <CollectNote k="donation" />
+      <GiftValues />
       <div className="grid2">
         <Card title="후원 연출">
           <Row label="표시 시간(초)"><Num value={d.donation.seconds} min={2} max={30} onChange={(v) => set('seconds', v)} /></Row>
@@ -69,9 +96,16 @@ export function EntryPage() {
   const setR = (r: string, k: string, v: any) => setDesign({ roles: { [r]: { [k]: v } } });
   return (
     <div className="col">
-      <ModuleHeader id="entry" path="entry" title="입장 알림" desc="실제 입장 이벤트가 수집되는 경우에만 자동으로 표시됩니다. {nick}은 닉네임으로 바뀝니다." />
+      <ModuleHeader id="entry" path="entry" title="입장 · 팔로우 알림" desc="실제로 수집된 경우에만 자동으로 표시됩니다. {nick}은 닉네임으로 바뀝니다." />
       <CollectNote k="join" />
       <div className="grid2">
+        <Card title="팔로우 알림">
+          <Row label="팔로우 알림 표시"><Toggle value={d.entry.followEnabled !== false} onChange={(v) => setE('followEnabled', v)} /></Row>
+          <Row label="팔로우 문구"><Text value={d.entry.followText || ''} onChange={(v) => setE('followText', v)} /></Row>
+          <Row label="효과음"><AssetPick kind="sound" value={d.entry.followSound || ''} onChange={(v) => setE('followSound', v)} /></Row>
+          <CollectNote k="follow" />
+          <button onClick={() => safe(call('test:run', 'follow'))}>테스트 팔로우</button>
+        </Card>
         <Card title="일반 시청자">
           <Row label="환영 메시지"><Text value={d.entry.welcome} onChange={(v) => setE('welcome', v)} /></Row>
           <Row label="표시 시간(초)"><Num value={d.entry.seconds} min={1} max={20} onChange={(v) => setE('seconds', v)} /></Row>

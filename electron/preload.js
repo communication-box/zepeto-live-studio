@@ -1,7 +1,7 @@
 // 렌더러에 안전하게 노출하는 API (Node 기능 직접 노출 없음)
 const { contextBridge, ipcRenderer } = require('electron');
 
-const listeners = ['status', 'settings', 'event', 'overlayEvent', 'moduleError', 'update', 'pickResult'];
+const listeners = ['status', 'settings', 'event', 'overlayEvent', 'moduleError', 'update', 'pickResult', 'notice'];
 
 contextBridge.exposeInMainWorld('zls', {
   call: async (name, ...args) => {

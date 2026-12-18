@@ -72,9 +72,10 @@ function themeDesign(t) {
       vip: { badge: 'VIP', color: t.vip, nickColor: t.vip, border: t.vip, effect: 'sparkle', welcome: 'VIP {nick}님이 입장하셨습니다!', sound: '' },
       manager: { badge: '매니저', color: t.manager, nickColor: t.manager, border: t.manager, effect: 'none', welcome: '매니저 {nick}님이 입장하셨습니다', sound: '' },
       both: { entryPriority: 'vip' }, // VIP+매니저일 때 우선 적용할 입장 연출
+      zepetoManager: { show: true, badge: '공식 매니저', color: '#6b7280' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
       badgeOrder: ['manager', 'vip'],
     },
-    entry: { welcome: '{nick}님 어서오세요!', seconds: 4, groupWindowMs: 1500, sound: '' },
+    entry: { welcome: '{nick}님 어서오세요!', seconds: 4, groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
     donation: { seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
     boost: { seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },
@@ -91,6 +92,8 @@ const DEFAULT_SETTINGS = {
   priority: ['individual', 'role', 'default'], // 디자인 우선순위
   ranking: { criterion: 'chat' }, // chat | uniqueChat | donationCount | donationAmount | visits
   gemGoal: { target: 1000, current: 0, autoAccumulate: true },
+  giftValues: {}, // 아이템 이름 → 젬 값 (제페토 웹 화면에는 젬 수량이 표시되지 않으므로 직접 지정)
+  knownGifts: [], // 실제 방송에서 확인된 선물 아이템 [{ name, image, firstSeen }]
   layout: {
     width: 1920,
     height: 1080,
@@ -104,8 +107,10 @@ const DEFAULT_SETTINGS = {
     ],
   },
   collector: {
-    rulesUrl: '', // 원격 수집 규칙 주소 (비어 있으면 기본 규칙 사용)
-    liveUrl: 'https://web.zepeto.me/',
+    rulesUrl: 'https://raw.githubusercontent.com/communication-box/zepeto-live-studio/main/rules/default-rules.json', // 원격 수집 규칙 주소
+    liveUrl: 'https://web.zepeto.me/ko/live',
+    lastCastId: null,
+    lastStreamer: '',
   },
   updates: { auto: true, channel: 'latest' },
 };

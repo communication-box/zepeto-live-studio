@@ -1,7 +1,7 @@
 {
   "name": "zepeto-live-studio",
   "productName": "ZEPETO LIVE STUDIO",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "제페토 라이브 방송 지원 프로그램",
   "author": "ZEPETO LIVE STUDIO",
   "main": "electron/main.js",
@@ -90,6 +90,9 @@
         "repo": "zepeto-live-studio",
         "releaseType": "release"
       }
-    ]
+    ],
+    "releaseInfo": {
+      "releaseNotes": "0.2.0: 이제 Chrome 확장 프로그램 없이 [방송 시작]을 누르면 프로그램 안에서 제페토 라이브 창이 열리고, 로그인 없이 내 방송에 들어가면 채팅·선물·부스트·팔로우를 바로 가져옵니다. 선물 아이템별 젬 값 설정, 제페토 공식 매니저 표시, 팔로우 알림이 추가되었습니다."
+    }
   }
 }

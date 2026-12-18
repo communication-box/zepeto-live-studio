@@ -13,6 +13,11 @@ const SELECTOR_FIELDS = {
   boost: ['container', 'item', 'nickname', 'kind', 'count'],
 };
 
+const ZEPETO_WEB_FIELDS = [
+  'livePath', 'rowItem', 'rowIndexAttr', 'chatRow', 'chatNickname', 'chatMessage', 'chatBadge', 'chatLevel', 'managerBadgeText',
+  'profileImage', 'userIdFromImage', 'systemRow', 'systemText', 'giftIcon', 'giftPattern', 'boostPattern', 'followPattern', 'joinPattern',
+];
+
 function cmpVersion(a, b) {
   const pa = String(a).split('.').map(Number);
   const pb = String(b).split('.').map(Number);
@@ -38,6 +43,15 @@ function validateRules(r, appVersion) {
     }
     if (f.textPattern) new RegExp(f.textPattern);
   }
+  if (r.zepetoWeb != null) {
+    if (typeof r.zepetoWeb !== 'object') throw new Error('zepetoWeb 규칙 형식 오류');
+    for (const [k, v] of Object.entries(r.zepetoWeb)) {
+      if (!ZEPETO_WEB_FIELDS.includes(k)) throw new Error(`zepetoWeb.${k}는 허용되지 않는 항목입니다`);
+      if (v != null && (typeof v !== 'string' || v.length > 300)) throw new Error(`zepetoWeb.${k} 값 오류`);
+      if (v && /Pattern$|^livePath$|^userIdFromImage$/.test(k)) new RegExp(v);
+    }
+  }
+  if (r.liveStartUrl != null && !/^https:\/\/([\w-]+\.)*zepeto\.me\//.test(r.liveStartUrl)) throw new Error('liveStartUrl은 zepeto.me 주소만 허용됩니다');
   return r;
 }
 
@@ -71,7 +85,8 @@ class RulesManager {
 
   // 사용자가 직접 지정한 선택자 > 원격 규칙 > 기본 규칙
   effective(userOverrides = {}) {
-    const base = this.remote || DEFAULT_RULES;
+    // 원격 규칙과 프로그램에 들어 있는 규칙 중 더 새로운 버전을 사용
+    const base = this.remote && cmpVersion(this.remote.version, DEFAULT_RULES.version) >= 0 ? this.remote : DEFAULT_RULES;
     const out = JSON.parse(JSON.stringify(base));
     for (const feature of Object.keys(SELECTOR_FIELDS)) {
       const o = userOverrides[feature];
@@ -85,8 +100,9 @@ class RulesManager {
     if (!url) { this.lastError = ''; return { ok: false, reason: '원격 규칙 주소가 설정되지 않았습니다' }; }
     try {
       const r = validateRules(await fetchJson(url), this.appVersion);
-      if (this.remote && cmpVersion(r.version, this.remote.version) <= 0 && this.source !== 'default') {
-        return { ok: true, updated: false, version: this.remote.version };
+      const current = this.remote && cmpVersion(this.remote.version, DEFAULT_RULES.version) >= 0 ? this.remote.version : DEFAULT_RULES.version;
+      if (cmpVersion(r.version, current) <= 0) {
+        return { ok: true, updated: false, version: current };
       }
       this.remote = r;
       this.source = 'remote';
@@ -101,4 +117,4 @@ class RulesManager {
   }
 }
 
-module.exports = { RulesManager, validateRules, cmpVersion, SELECTOR_FIELDS };
+module.exports = { RulesManager, validateRules, cmpVersion, SELECTOR_FIELDS, DEFAULT_RULES };
