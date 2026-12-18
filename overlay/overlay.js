@@ -1,4 +1,4 @@
-// ZEPETO LIVE STUDIO 오버레이 (OBS 브라우저 소스)
+// Ctrl+S Live Supporter 오버레이 (OBS 브라우저 소스)
 (function () {
   const PATH_TO_MODULE = { chat: 'chat', donation: 'donation', 'gem-goal': 'gemGoal', entry: 'entry', boost: 'boost', ranking: 'ranking', vip: 'vip', manager: 'manager' };
   const page = (location.pathname.match(/\/overlay\/([\w-]+)/) || [])[1] || 'all';

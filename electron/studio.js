@@ -585,7 +585,7 @@ class Studio extends EventEmitter {
   static validateTheme(text) {
     let t;
     try { t = JSON.parse(text); } catch { throw new Error('테마 파일을 읽을 수 없습니다 (JSON 형식 아님)'); }
-    if (t.format !== 'zls-theme') throw new Error('ZEPETO LIVE STUDIO 테마 파일이 아닙니다');
+    if (t.format !== 'zls-theme') throw new Error('Ctrl+S Live Supporter 테마 파일이 아닙니다');
     if (t.formatVersion > 1) throw new Error('더 새로운 버전의 프로그램에서 만든 테마입니다. 프로그램을 업데이트하세요');
     if (!t.design || typeof t.design !== 'object' || !t.design.colors) throw new Error('테마에 디자인 정보가 없습니다');
     if (t.assets && typeof t.assets !== 'object') throw new Error('테마 에셋 형식이 올바르지 않습니다');

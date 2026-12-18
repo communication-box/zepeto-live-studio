@@ -1,4 +1,4 @@
-// 백그라운드: 내 PC의 ZEPETO LIVE STUDIO(127.0.0.1)와 WebSocket 연결을 유지하고
+// 백그라운드: 내 PC의 Ctrl+S Live Supporter(127.0.0.1)와 WebSocket 연결을 유지하고
 // 제페토 탭의 content script와 메시지를 중계한다. 외부 서버로는 아무것도 보내지 않는다.
 const PROTOCOL = 1;
 let ws = null;

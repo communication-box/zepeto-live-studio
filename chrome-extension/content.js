@@ -142,7 +142,7 @@
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;pointer-events:none;border:3px solid #ff3d8b;background:rgba(255,61,139,.15);z-index:2147483647;border-radius:4px;transition:all .05s';
     const tip = document.createElement('div');
-    tip.textContent = `[ZEPETO LIVE STUDIO] 지정할 요소를 클릭하세요: ${field}  (Esc: 취소)`;
+    tip.textContent = `[Ctrl+S Live Supporter] 지정할 요소를 클릭하세요: ${field}  (Esc: 취소)`;
     tip.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#ff3d8b;color:#fff;padding:6px 12px;border-radius:8px;z-index:2147483647;font:14px sans-serif';
     document.documentElement.append(box, tip);
     let target = null;

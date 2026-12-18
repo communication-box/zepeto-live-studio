@@ -12,6 +12,11 @@ const { MODULES, THEMES } = require('./defaults');
 
 const EXTENSION_PROTOCOL = 1; // 확장 프로그램과의 통신 규약 버전
 
+// 프로그램 이름이 바뀌어도(0.2.1: ZEPETO LIVE STUDIO → Ctrl+S Live Supporter) 기존 데이터 폴더를 계속 사용
+if (path.basename(app.getPath('userData')) === 'Ctrl+S Live Supporter') {
+  app.setPath('userData', path.join(app.getPath('appData'), 'ZEPETO LIVE STUDIO'));
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
@@ -177,7 +182,7 @@ function openZepetoWindow() {
   const start = currentRules().liveStartUrl || studio.settings.collector.liveUrl || 'https://web.zepeto.me/ko/live';
   zw = new BrowserWindow({
     width: 1100, height: 820, minWidth: 420, minHeight: 500,
-    title: '제페토 라이브 - ZEPETO LIVE STUDIO',
+    title: '제페토 라이브 - Ctrl+S Live Supporter',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -296,7 +301,7 @@ ipcMain.on('zw:status', (e, s) => { if (zw && e.sender === zw.webContents && s &
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1100, minHeight: 700,
-    title: 'ZEPETO LIVE STUDIO',
+    title: 'Ctrl+S Live Supporter',
     backgroundColor: '#14121c',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },

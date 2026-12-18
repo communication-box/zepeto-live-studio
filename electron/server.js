@@ -50,7 +50,7 @@ class LocalServer {
         return send(200, fs.readFileSync(file), MIME[path.extname(file).toLowerCase()] || 'application/octet-stream');
       }
       if (url.pathname === '/api/state') return send(200, JSON.stringify(this.studio.overlayState()), MIME['.json']);
-      if (url.pathname === '/') return send(200, 'ZEPETO LIVE STUDIO 로컬 서버가 실행 중입니다.');
+      if (url.pathname === '/') return send(200, 'Ctrl+S Live Supporter 로컬 서버가 실행 중입니다.');
       send(404, 'not found');
     });
 

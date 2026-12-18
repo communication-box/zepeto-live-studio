@@ -64,7 +64,7 @@ export default function App() {
   return (
     <div className="app">
       <aside>
-        <div className="brand"><img src="./icon.png" alt="" /><div><b>ZEPETO LIVE</b><span>STUDIO</span></div></div>
+        <div className="brand"><img src="./icon.png" alt="" /><div><b>Ctrl+S</b><span>LIVE SUPPORTER</span></div></div>
         <nav>
           {MENU.map(([id, label, ic]) => (
             <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}</button>

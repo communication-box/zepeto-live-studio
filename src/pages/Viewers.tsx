@@ -27,7 +27,7 @@ function RoleDesign({ role }: { role: 'vip' | 'manager' }) {
         <Select value={d.roles.badgeOrder.join(',')} onChange={(v) => setDesign({ roles: { badgeOrder: v.split(',') } })} options={[['manager,vip', '매니저 → VIP'], ['vip,manager', 'VIP → 매니저']]} />
       </Row>
       <div className="badge-demo"><span className="badge" style={{ background: r.color }}>{r.badge}</span><b style={{ color: r.nickColor }}>예시닉네임</b> 안녕하세요!</div>
-      <p className="muted small">이 역할은 ZEPETO LIVE STUDIO 안에서만 쓰는 분류이며, 제페토 계정의 공식 {ROLE_LABEL[role]} 권한과는 관계가 없습니다.</p>
+      <p className="muted small">이 역할은 Ctrl+S Live Supporter 안에서만 쓰는 분류이며, 제페토 계정의 공식 {ROLE_LABEL[role]} 권한과는 관계가 없습니다.</p>
       {role === 'manager' && <>
         <h4>제페토 공식 매니저 표시</h4>
         <p className="muted small">제페토 방송 화면에서 "매니저"로 표시되는 시청자는 자동으로 확인되어 목록에 "공식 매니저"로 표시됩니다. 위의 프로그램 내부 매니저와는 별개입니다.</p>

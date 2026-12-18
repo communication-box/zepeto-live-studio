@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ZEPETO LIVE STUDIO 연결 도우미",
+  "name": "Ctrl+S Live Supporter 연결 도우미",
   "version": "0.1.0",
-  "description": "열려 있는 제페토 라이브 페이지의 채팅과 이벤트를 내 PC의 ZEPETO LIVE STUDIO로만 전달합니다.",
+  "description": "열려 있는 제페토 라이브 페이지의 채팅과 이벤트를 내 PC의 Ctrl+S Live Supporter로만 전달합니다.",
   "minimum_chrome_version": "116",
   "background": { "service_worker": "background.js" },
   "permissions": ["storage"],
@@ -10,6 +10,6 @@
   "content_scripts": [
     { "matches": ["*://*.zepeto.me/*"], "js": ["content.js"], "run_at": "document_idle" }
   ],
-  "action": { "default_title": "ZEPETO LIVE STUDIO", "default_popup": "popup.html" },
+  "action": { "default_title": "Ctrl+S Live Supporter", "default_popup": "popup.html" },
   "icons": { "128": "icon128.png" }
 }
