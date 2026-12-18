@@ -36,6 +36,15 @@ jobs:
         run: npm ci
       - if: steps.check.outputs.skip != 'true'
         run: npm test
+      - name: 버전 태그 만들기
+        if: steps.check.outputs.skip != 'true'
+        shell: bash
+        run: |
+          TAG="v${{ steps.check.outputs.version }}"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
       - if: steps.check.outputs.skip != 'true'
         run: npm run release
         env:
