@@ -33,7 +33,8 @@ export default function ChatPage() {
             <Row label="모서리 둥글기"><Num value={c.radius} min={0} max={40} onChange={(v) => setC('radius', v)} /></Row>
             <Row label="글꼴" hint="모든 모듈에 적용"><FontSelect value={d.font} onChange={(v) => setDesign({ font: v })} /></Row>
             <Row label="글자 크기"><Num value={d.fontSize} min={12} max={60} onChange={(v) => setDesign({ fontSize: v })} /></Row>
-            <Row label="VIP·매니저 배지 위치"><Select value={c.badgePos || 'above'} onChange={(v) => setC('badgePos', v)} options={[['above', '말풍선 위에 작게'], ['inline', '닉네임 앞']]} /></Row>
+            <Row label="닉네임 위치"><Select value={c.nickPos || 'above'} onChange={(v) => setC('nickPos', v)} options={[['above', '말풍선 위'], ['inside', '말풍선 안']]} /></Row>
+            <Row label="VIP·매니저 배지 위치" hint={(c.nickPos || 'above') === 'above' ? '닉네임이 말풍선 위면 배지도 닉네임 옆에 표시' : undefined}><Select value={c.badgePos || 'above'} onChange={(v) => setC('badgePos', v)} options={[['above', '말풍선 위에 작게'], ['inline', '닉네임 앞']]} /></Row>
             <Row label="프로필 이미지"><Toggle value={c.showProfile} onChange={(v) => setC('showProfile', v)} /></Row>
             <Row label="프로필 크기"><Num value={c.profileSize} min={16} max={80} onChange={(v) => setC('profileSize', v)} /></Row>
             <Row label="메시지 간격"><Num value={c.gap} min={0} max={30} onChange={(v) => setC('gap', v)} /></Row>

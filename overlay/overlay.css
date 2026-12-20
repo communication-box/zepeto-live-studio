@@ -26,9 +26,13 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .style-simple .body { background: none; border: none; padding: 2px 0; text-shadow: 0 0 4px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.9); }
 .style-transparent .body { background: rgba(0,0,0,.25); border-color: transparent; }
 .bwrap { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.badges-top { display: flex; gap: 3px; align-items: flex-end; height: 1.05em; margin: 0 0 3px 6px; }
+.chat-top { display: flex; gap: 5px; align-items: center; height: 1.15em; margin: 0 0 3px 6px; max-width: 100%; white-space: nowrap; }
+.badges-top { display: inline-flex; gap: 3px; align-items: center; flex: none; }
 .badges-top .badge { font-size: .5em; padding: 2px 6px; margin: 0; line-height: 1.1; }
-.msg.has-top .pf { margin-top: calc(1.05em + 3px); }
+/* 말풍선 위 닉네임: 방송 배경 위에서도 읽히도록 살짝 그림자 */
+.chat-top .nick { font-size: .78em; margin: 0; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(255,255,255,.9); }
+.chat-top .icon { font-size: .78em; }
+.msg.has-top .pf { margin-top: calc(1.15em + 3px); }
 .style-card .bwrap { flex: 1; }
 .badge { white-space: nowrap; flex: none; display: inline-block; font-size: .62em; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; margin-right: 5px; vertical-align: middle; }
 .icon { margin-right: 4px; }

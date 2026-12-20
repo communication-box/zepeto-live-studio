@@ -118,12 +118,18 @@
       event(d, test) {
         const c = state.design.chat;
         const el = document.createElement('div');
-        // 배지 위치: 말풍선 위에 작게(기본) 또는 닉네임 앞
-        const top = c.badgePos !== 'inline' && (d.style?.badges || []).length > 0;
-        el.className = `msg style-${esc(c.style)} ${c.shadow ? 'shadow' : ''} ${d.highlight ? 'hl' : ''} ${top ? 'has-top' : ''} in-${esc(c.animIn)}`;
+        // 닉네임 위치: 말풍선 위(기본) 또는 말풍선 안 / 배지 위치: 말풍선 위에 작게(기본) 또는 닉네임 앞
+        const hasBadges = (d.style?.badges || []).length > 0;
+        const nickTop = c.nickPos !== 'inside';
+        const badgeTop = hasBadges && (nickTop || c.badgePos !== 'inline');
+        const top = nickTop || badgeTop;
+        el.className = `msg style-${esc(c.style)} ${c.shadow ? 'shadow' : ''} ${d.highlight ? 'hl' : ''} ${top ? 'has-top' : ''} ${nickTop ? 'nick-top' : ''} in-${esc(c.animIn)}`;
         el.setAttribute('style', styleVars(d.style));
-        const body = `<div class="body ${fxClass(d.style)}">${top ? '' : badgesHtml(d.style)}${d.style?.icon ? `<span class="icon">${esc(d.style.icon)}</span>` : ''}<span class="nick">${esc(d.nickname)}</span><span class="txt">${esc(d.message)}</span>${testTag(test)}</div>`;
-        el.innerHTML = `${c.showProfile ? profileImg(d.profile) : ''}${top ? `<div class="bwrap"><div class="badges-top">${badgesHtml(d.style)}</div>${body}</div>` : body}`;
+        const icon = d.style?.icon ? `<span class="icon">${esc(d.style.icon)}</span>` : '';
+        const nick = `<span class="nick">${esc(d.nickname)}</span>`;
+        const body = `<div class="body ${fxClass(d.style)}">${badgeTop ? '' : badgesHtml(d.style)}${nickTop ? '' : icon + nick}<span class="txt">${esc(d.message)}</span>${testTag(test)}</div>`;
+        const head = `<div class="chat-top">${badgeTop ? `<span class="badges-top">${badgesHtml(d.style)}</span>` : ''}${nickTop ? icon + nick : ''}</div>`;
+        el.innerHTML = `${c.showProfile ? profileImg(d.profile) : ''}${top ? `<div class="bwrap">${head}${body}</div>` : body}`;
         box.appendChild(el);
         while (box.children.length > c.maxMessages) box.firstChild.remove();
         if (c.holdSeconds > 0) setTimeout(() => { el.className += ` out-${esc(c.animOut)}`; setTimeout(() => el.remove(), 450); }, c.holdSeconds * 1000);
