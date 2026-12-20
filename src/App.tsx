@@ -9,9 +9,10 @@ import Editor from './pages/Editor';
 import Themes from './pages/Themes';
 import Stats from './pages/Stats';
 import Settings from './pages/Settings';
+import VipFxPage from './pages/VipFx';
 
 const MENU: [string, string, string][] = [
-  ['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'],
+  ['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['vipfx', 'VIP 후원 효과', '✦'],
   ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛'],
   ['vip', 'VIP 관리', '★'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺'], ['editor', '오버레이 편집기', '▣'],
   ['themes', '테마 관리', '◐'], ['stats', '방송 통계', '▤'], ['settings', '설정', '⚙'],
@@ -56,7 +57,7 @@ export default function App() {
   const go = (p: string) => setPage(p);
 
   const body = {
-    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, donation: <DonationPage />, gem: <GemGoalPage />,
+    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
     entry: <EntryPage />, boost: <BoostPage />, ranking: <RankingPage />, vip: <Viewers fixedRole="vip" />, manager: <Viewers fixedRole="manager" />,
     viewers: <Viewers />, editor: <Editor />, themes: <Themes />, stats: <Stats />, settings: <Settings />,
   }[page];
@@ -70,7 +71,7 @@ export default function App() {
             <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}</button>
           ))}
         </nav>
-        <div className="ver">v{init.version}</div>
+        <div className="ver">v{init.version}<span className="credit">made by. Ctrl+S crew</span></div>
       </aside>
       <main>
         <header className="topbar">

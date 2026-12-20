@@ -8,7 +8,7 @@ const { Studio } = require('./studio');
 const { LocalServer } = require('./server');
 const { RulesManager } = require('./rules');
 const { setupUpdater } = require('./updater');
-const { MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout } = require('./defaults');
+const { MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout, VIP_FX } = require('./defaults');
 
 const EXTENSION_PROTOCOL = 1; // 확장 프로그램과의 통신 규약 버전
 
@@ -318,7 +318,7 @@ function ipc() {
     try { return { ok: true, data: await fn(...args) }; } catch (e) { return { ok: false, error: e.message }; }
   });
   h('init', () => ({
-    version: app.getVersion(), modules: MODULES, verticalLayout: VERTICAL_LAYOUT, themes: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.name])),
+    version: app.getVersion(), modules: MODULES, verticalLayout: VERTICAL_LAYOUT, vipFx: VIP_FX, themes: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.name])),
     settings: studio.settings, port: studio.settings.port, extensionDir: extensionDir(), userData: USER(), rules: currentRules(),
   }));
   h('layout:toVertical', (layout, w, hgt) => toVerticalLayout(layout, w, hgt));
@@ -363,6 +363,7 @@ function ipc() {
   h('viewers:list', (q) => studio.listViewers(q));
   h('viewers:add', (nick) => studio.addViewerManually(nick));
   h('viewers:setRole', (keys, role, on) => studio.setRole(keys, role, on));
+  h('vipfx:preview', (id) => studio.previewVipFx(id));
   h('viewers:delete', (keys) => studio.deleteViewers(keys));
   h('viewers:update', (key, patch) => studio.updateViewer(key, patch));
   h('viewers:detail', (key) => studio.viewerStats(key));

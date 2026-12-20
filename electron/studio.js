@@ -1,7 +1,7 @@
 // 프로그램 핵심 로직 (Electron과 분리되어 있어 단독 테스트 가능)
 const { EventEmitter } = require('events');
 const { EventEngine } = require('./engine');
-const { DEFAULT_SETTINGS, THEMES, themeDesign, MODULES, toVerticalLayout, isVerticalLayout } = require('./defaults');
+const { DEFAULT_SETTINGS, THEMES, themeDesign, MODULES, toVerticalLayout, isVerticalLayout, VIP_FX } = require('./defaults');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function deepMerge(base, over) {
@@ -262,6 +262,25 @@ class Studio extends EventEmitter {
     return changed;
   }
 
+  // VIP 후원 효과 고르기: VIP별 지정 효과 → (랜덤 모드) 켜진 효과 중 무작위 → 기본 효과 → 켜진 첫 효과
+  pickVipFx(viewer) {
+    const c = this.settings.design.vipFx;
+    if (!c || c.enabled === false) return null;
+    const on = VIP_FX.filter((f) => c.effects?.[f.id]?.enabled !== false).map((f) => f.id);
+    if (!on.length) return null;
+    const mine = viewer?.custom?.vipFx;
+    if (mine && on.includes(mine)) return mine;
+    if (c.mode === 'random') return on[Math.floor(Math.random() * on.length)];
+    return on.includes(c.defaultId) ? c.defaultId : on[0];
+  }
+
+  // 효과 미리보기: 실제 후원·채팅 이벤트를 만들지 않고 미리보기 화면(테스트 모드면 OBS 포함)에만 효과를 보낸다
+  previewVipFx(id) {
+    if (!VIP_FX.some((f) => f.id === id)) throw new Error('없는 효과입니다');
+    this.broadcast('donation', { fxPreview: id }, true);
+    return true;
+  }
+
   // 시청자 삭제: 시청자 기록·메모·개별 디자인·역할 이력을 지운다.
   // 방송 통계(지난 방송의 채팅·후원 수)는 그대로 두기 위해 이벤트 기록은 남긴다.
   deleteViewers(keys) {
@@ -440,11 +459,14 @@ class Studio extends EventEmitter {
       const d = this.settings.design.donation;
       const gems = p.gems || 0;
       const special = gems >= (d.specialThreshold || Infinity) || Boolean(p.special);
+      // 후원 알림은 이름·후원명·젬 가격만 깔끔하게 (역할 배지·역할 색은 넣지 않음)
+      // VIP 여부는 프로그램에 등록된 VIP 목록으로만 판단하고, 확인되지 않으면 일반 후원으로 처리
+      let vipFx = null;
+      try { vipFx = ctx.viewer?.roles.vip ? this.pickVipFx(ctx.viewer) : null; } catch (err) { console.error('VIP 효과 선택 실패', err); }
       this.broadcast('donation', {
-        id: e.eventId, nickname: p.nickname, profile: p.profile || '', item: p.item || '', itemImage: p.itemImage || '',
-        count: p.count || 1, gems, gemsKnown: p.gemsKnown !== false, message: p.message || '', ts: e.timestamp, special,
-        mergeKey: `${p.nickname}|${p.item}`, style: this.resolveStyle(ctx.viewer),
-        roleSpecial: Boolean(ctx.viewer && (ctx.viewer.roles.vip || ctx.viewer.roles.manager)),
+        id: e.eventId, nickname: p.nickname, item: p.item || '', itemImage: p.itemImage || '',
+        count: p.count || 1, gems, gemsKnown: p.gemsKnown !== false, ts: e.timestamp, special,
+        mergeKey: `${p.nickname}|${p.item}`, vip: Boolean(vipFx), vipFx,
       }, isTest);
     });
 
@@ -640,6 +662,7 @@ class Studio extends EventEmitter {
     const roles = {
       chat: null, vipChat: { vip: true }, managerChat: { manager: true }, bothChat: { vip: true, manager: true },
       join: null, vipJoin: { vip: true }, managerJoin: { manager: true }, bothJoin: { vip: true, manager: true },
+      donation: null, specialDonation: null, vipDonation: { vip: true },
     };
     const base = { source: 'test' };
     const map = {
@@ -651,7 +674,8 @@ class Studio extends EventEmitter {
       vipJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: vipNick } },
       managerJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: managerNick } },
       bothJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: bothNick } },
-      donation: { eventType: 'DONATION', payload: { nickname: nick, item: 'ZOY 마이크', count: 1 } },
+      donation: { eventType: 'DONATION', payload: { nickname: nick, item: 'ZOY 마이크', count: 1, gems: 10 } },
+      vipDonation: { eventType: 'DONATION', payload: { nickname: vipNick, item: '왕관', count: 1, gems: 300 } },
       specialDonation: { eventType: 'DONATION', payload: { nickname: nick, item: '왕관', count: 1, gems: 500, special: true } },
       boost: { eventType: 'BOOST', payload: { nickname: nick, kind: '부스트', count: 1 } },
       follow: { eventType: 'FOLLOW', payload: { nickname: nick } },

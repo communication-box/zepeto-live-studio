@@ -195,7 +195,6 @@
       cur = { item, el };
       render(el, item.d, item.test);
       box.appendChild(el);
-      if (item.d.special) confetti(host);
       cur.timer = setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); cur = null; next(); }, 500); }, secondsOf(item.d) * 1000);
     }
     return {
@@ -214,19 +213,56 @@
     };
   }
 
+  // VIP 후원 효과 재생기 (페이지에 하나, 효과는 하나씩 차례로)
+  const vipFx = window.VipFx ? window.VipFx.createVipFxPlayer() : null;
+  function playVipFx(host, id, key) {
+    const c = state.design.vipFx || {};
+    if (!vipFx || !id) return;
+    const dur = c.effects?.[id]?.duration;
+    vipFx.push({
+      key, id, duration: dur,
+      // 효과 영역: 후원 상자 가운데를 기준으로 크기(%)·위치(%)를 적용
+      rect: () => {
+        const b = host.getBoundingClientRect();
+        const k = (Number(c.size) || 120) / 100;
+        const w = b.width * k, h = Math.max(b.height, b.width * 0.8) * k;
+        const cx = b.left + b.width / 2 + (Number(c.offsetX) || 0) / 100 * b.width;
+        const cy = b.top + b.height / 2 + (Number(c.offsetY) || 0) / 100 * b.height;
+        return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+      },
+    }, Number(c.maxQueue) || 3);
+  }
+
   R.donation = (host) => {
+    // 후원 알림은 편집기의 후원 상자 크기에 꽉 맞게 그린다 (글자·그림 크기도 상자 높이에 맞춤)
+    const fit = () => host.style.setProperty('--u', Math.max(1, host.clientHeight / 100) + 'px');
+    fit();
+    window.addEventListener('resize', fit);
+    host.classList.add('dn-fit');
     const queue = alertQueue(host, (el, d, test) => {
-      el.className = `alert ${d.special ? 'special' : ''} ${fxClass(d.style)}`;
-      el.setAttribute('style', styleVars(d.style));
+      fit();
+      el.className = `alert dn ${d.special && !d.vip ? 'special' : ''} ${d.vip ? 'vip' : ''}`;
       alertLook(el, state.design.donation);
-      el.innerHTML = `${d.itemImage ? `<img class="item" src="${esc(safeUrl(d.itemImage))}">` : safeUrl(d.profile) ? profileImg(d.profile) : '<div class="emoji">🎁</div>'}
-        <div class="big">${badgesHtml(d.style)}${esc(d.nickname)}</div>
-        <div class="sub">${esc(d.item || '후원')} ${d.count > 1 ? '× ' + d.count : ''} ${d.gems ? `· ${d.gems.toLocaleString()} 젬` : ''}${testTag(test)}</div>
-        ${d.message ? `<div class="msgline">${esc(d.message)}</div>` : ''}`;
+      // 이름 · 후원명 · 젬 가격만 (VIP·매니저 배지와 역할 색은 표시하지 않음)
+      const gems = d.gemsKnown && d.gems ? `<div class="gemprice">💎 ${d.gems.toLocaleString()} 젬</div>` : '';
+      el.innerHTML = `${d.itemImage ? `<img class="item" src="${esc(safeUrl(d.itemImage))}">` : '<div class="emoji">🎁</div>'}
+        <div class="big">${esc(d.nickname)}</div>
+        <div class="sub">${esc(d.item || '후원')}${d.count > 1 ? ' × ' + d.count : ''}${testTag(test)}</div>${gems}`;
       const ds = state.design.donation;
-      playSound(d.special ? ds.specialSound || ds.sound : ds.sound);
+      if (!el.dataset.shown) {
+        el.dataset.shown = '1';
+        playSound(d.special ? ds.specialSound || ds.sound : ds.sound);
+        // VIP 후원이면 VIP 전용 효과, 아니면 기존 특별 후원 폭죽
+        if (d.vip && d.vipFx) playVipFx(host, d.vipFx, d.id);
+        else if (d.special) confetti(host);
+      }
     }, () => state.design.donation.seconds || 6);
-    return { event: (d, test) => queue.push({ ...d }, test, state.design.donation.mergeWindowMs) };
+    return {
+      event: (d, test) => {
+        if (d.fxPreview) return playVipFx(host, d.fxPreview); // 미리보기: 효과만 재생 (알림·기록 없음)
+        queue.push({ ...d }, test, state.design.donation.mergeWindowMs);
+      },
+    };
   };
 
   R.boost = (host) => {

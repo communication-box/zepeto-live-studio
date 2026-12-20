@@ -77,7 +77,7 @@ export function DonationPage() {
         </Card>
         <AlertLook mod="donation" />
         <ModuleColors id="donation" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
-        <Card title="미리보기"><Preview path="donation" height={320} /><div className="inline"><button onClick={() => safe(call('test:run', 'donation'))}>테스트 후원</button><button onClick={() => safe(call('test:run', 'specialDonation'))}>특별 후원</button></div></Card>
+        <Card title="미리보기"><Preview path="donation" height={320} /><div className="inline"><button onClick={() => safe(call('test:run', 'donation'))}>테스트 후원</button><button onClick={() => safe(call('test:run', 'specialDonation'))}>특별 후원</button><button onClick={() => safe(call('test:run', 'vipDonation'))}>VIP 후원</button></div></Card>
       </div>
     </div>
   );

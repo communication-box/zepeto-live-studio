@@ -40,6 +40,7 @@ function RoleDesign({ role }: { role: 'vip' | 'manager' }) {
 }
 
 function Detail({ v, onClose, reload }: { v: any; onClose: () => void; reload: () => void }) {
+  const init = useStore((s) => s.init);
   const [memo, setMemo] = useState(v.memo || '');
   const [custom, setCustom] = useState<any>(() => { try { return JSON.parse(v.custom || '{}'); } catch { return {}; } });
   const [info, setInfo] = useState<any>({ sessions: [], history: [] });
@@ -63,6 +64,7 @@ function Detail({ v, onClose, reload }: { v: any; onClose: () => void; reload: (
       <Row label="효과"><Select value={custom.effect || ''} onChange={(x) => c('effect', x)} options={[['', '역할/기본 설정 사용'], ['none', '없음'], ['sparkle', '반짝임'], ['stars', '별'], ['hearts', '하트']]} /></Row>
       <Row label="전용 입장 메시지"><Text value={custom.welcome || ''} placeholder="{nick}님 어서오세요" onChange={(x) => c('welcome', x)} /></Row>
       <Row label="전용 효과음"><AssetPick kind="sound" value={custom.sound || ''} onChange={(x) => c('sound', x)} /></Row>
+      {v.is_vip ? <Row label="VIP 후원 효과" hint="이 VIP가 후원할 때"><Select value={custom.vipFx || ''} onChange={(x) => c('vipFx', x)} options={[['', '설정 따름 (기본·랜덤)'], ...(init.vipFx || []).map((f: any) => [f.id, f.name] as [string, string])]} /></Row> : null}
       <div className="inline"><button className="primary" onClick={save}>저장</button><button onClick={() => setCustom({})}>개별 디자인 초기화</button></div>
       <h4>역할 변경 이력</h4>
       {info.history.length === 0 ? <p className="muted small">이력이 없습니다.</p> : <ul className="small">{info.history.map((h: any) => <li key={h.id}>{fmtTime(h.ts)} · {ROLE_LABEL[h.role]} {h.action === 'assigned' ? '지정' : '해제'}</li>)}</ul>}

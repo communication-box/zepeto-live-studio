@@ -10,6 +10,25 @@ const MODULES = [
   { id: 'manager', name: '매니저', path: 'manager' },
 ];
 
+// VIP 후원 효과 15종 (그림은 overlay/vipfx.js에서 캔버스로 직접 그린다)
+const VIP_FX = [
+  { id: 'bluePop', name: '블루 팝', color: '#4C8DFF', desc: '푸른 원형 파동이 퍼지며 작은 별빛이 튀어나옵니다.', duration: 3 },
+  { id: 'roseBloom', name: '로즈 블룸', color: '#FF6FA8', desc: '장미가 피어나고 꽃잎과 작은 하트가 흩어집니다.', duration: 3.5 },
+  { id: 'goldenTreasure', name: '골든 트레저', color: '#F2B53A', desc: '황금 보물상자가 열리며 보석과 코인이 솟아오릅니다.', duration: 4 },
+  { id: 'galaxyPortal', name: '갤럭시 포털', color: '#8B5CF6', desc: '보랏빛 은하 소용돌이가 모였다가 퍼집니다.', duration: 3.5 },
+  { id: 'emeraldGarden', name: '에메랄드 가든', color: '#22B07D', desc: '덩굴과 잎이 자라나고 초록 꽃이 피어납니다.', duration: 4 },
+  { id: 'phoenixFlare', name: '피닉스 플레어', color: '#F0533A', desc: '불꽃 날개가 펼쳐지고 깃털 불씨로 흩어집니다.', duration: 3.5 },
+  { id: 'prismRainbow', name: '프리즘 레인보우', color: 'linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcB77,#4d96ff,#9b5de5)', desc: '회전하는 프리즘에서 무지갯빛 광선이 퍼집니다.', duration: 4 },
+  { id: 'silverSnow', name: '실버 스노우', color: '#C9D3E3', desc: '은빛 눈 결정과 눈송이가 천천히 흩날립니다.', duration: 4 },
+  { id: 'sunsetBurst', name: '선셋 버스트', color: '#FF9F43', desc: '따뜻한 석양빛과 살구빛 입자가 퍼집니다.', duration: 3 },
+  { id: 'aquaDream', name: '아쿠아 드림', color: '#3DD6C6', desc: '물방울이 떠오르고 빛나는 해파리가 유영합니다.', duration: 4 },
+  { id: 'blackEclipse', name: '블랙 이클립스', color: '#2B2F3A', desc: '어두운 일식 둘레에 은빛 빛과 별빛이 드러납니다.', duration: 4 },
+  { id: 'cloudPop', name: '구름 팡팡', color: '#F3F6FF', desc: '폭신한 구름이 통통 튀다 팡 터지며 하트와 별이 나옵니다.', duration: 3 },
+  { id: 'butterfly', name: '버터플라이', color: '#9AA8FF', desc: '나비들이 날아들며 반짝이는 가루를 남깁니다.', duration: 4 },
+  { id: 'diamond', name: '다이아몬드', color: '#9FD3FF', desc: '커다란 다이아몬드가 회전하며 면마다 빛을 반사합니다.', duration: 4 },
+  { id: 'angelWings', name: '엔젤 윙', color: '#F5E3A1', desc: '천사 날개가 펼쳐지고 흰 깃털이 흩날립니다.', duration: 4 },
+];
+
 const THEMES = {
   blue: {
     name: '파스텔 블루',
@@ -86,6 +105,11 @@ function themeDesign(t) {
     },
     entry: { welcome: '{nick}님 어서오세요!', seconds: 4, fxSpeed: 'slow', groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
     donation: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
+    // VIP 후원 효과: 프로그램에 등록된 VIP가 후원했을 때만 실행
+    vipFx: {
+      enabled: true, mode: 'default', defaultId: 'bluePop', size: 120, offsetX: 0, offsetY: 0, maxQueue: 3,
+      effects: Object.fromEntries(VIP_FX.map((f) => [f.id, { enabled: true, duration: f.duration }])),
+    },
     boost: { showIn: 'entry', entryText: '🚀 {nick}님이 부스트를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },
     ranking: { title: '참여 순위', size: 5 },
@@ -156,4 +180,4 @@ const DEFAULT_SETTINGS = {
   updates: { auto: true, channel: 'latest' },
 };
 
-module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT, toVerticalLayout, isVerticalLayout };
+module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT, toVerticalLayout, isVerticalLayout, VIP_FX };

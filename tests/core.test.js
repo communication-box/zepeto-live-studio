@@ -258,6 +258,67 @@ test('부스트는 기본으로 입장 알림 영역에, 설정하면 전용 영
   assert.ok(out.some((m) => m.module === 'boost'));
 });
 
+test('VIP 후원 효과: VIP만 효과, 일반은 그대로, 지정·랜덤·끄기, 미리보기, 재실행 후 유지', async () => {
+  const { dir, db, studio, out } = await setup();
+  const wait = () => new Promise((r) => setTimeout(r, 30));
+  const vip = studio.addViewerManually('브이아이피');
+  studio.setRole([vip.key], 'vip', true);
+  const mgr = studio.addViewerManually('매니저님');
+  studio.setRole([mgr.key], 'manager', true);
+  const don = (nick, item) => studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'd-' + nick + item, payload: { nickname: nick, item, count: 1, gems: 100 } });
+
+  // 일반·매니저 후원: 효과 없음, 배지·역할 스타일 없이 이름·후원명·젬만
+  don('일반시청자', '꽃'); don('매니저님', '꽃');
+  await wait();
+  for (const m of out.filter((x) => x.module === 'donation')) {
+    assert.strictEqual(m.data.vip, false);
+    assert.strictEqual(m.data.vipFx, null);
+    assert.strictEqual(m.data.style, undefined, '역할 배지·색 없음');
+    assert.deepStrictEqual([m.data.item, m.data.gems], ['꽃', 100]);
+  }
+  // VIP 후원: 기본 효과
+  out.length = 0; don('브이아이피', '왕관'); await wait();
+  assert.strictEqual(out.find((x) => x.module === 'donation').data.vipFx, 'bluePop');
+  // 같은 후원이 다시 들어오면 한 번만 처리
+  out.length = 0; don('브이아이피', '왕관'); await wait();
+  assert.strictEqual(out.filter((x) => x.module === 'donation').length, 0, '중복 이벤트 무시');
+  // VIP별 지정 효과
+  studio.updateViewer(vip.key, { custom: { vipFx: 'diamond' } });
+  out.length = 0; don('브이아이피', '반지'); await wait();
+  assert.strictEqual(out.find((x) => x.module === 'donation').data.vipFx, 'diamond');
+  // 지정 효과를 끄면 기본 효과로
+  studio.patchSettings({ design: { vipFx: { effects: { diamond: { enabled: false } } } } });
+  out.length = 0; don('브이아이피', '목걸이'); await wait();
+  assert.strictEqual(out.find((x) => x.module === 'donation').data.vipFx, 'bluePop');
+  // 랜덤: 켜진 효과 중에서만
+  const ids = require('../electron/defaults').VIP_FX.map((f) => f.id);
+  studio.patchSettings({ design: { vipFx: { mode: 'random', effects: Object.fromEntries(ids.map((id) => [id, { enabled: id === 'cloudPop' || id === 'angelWings' }])) } } });
+  studio.updateViewer(vip.key, { custom: {} });
+  for (let i = 0; i < 6; i++) {
+    out.length = 0; don('브이아이피', '선물' + i); await wait();
+    assert.ok(['cloudPop', 'angelWings'].includes(out.find((x) => x.module === 'donation').data.vipFx));
+  }
+  // 효과 사용을 끄면 VIP도 일반 후원 처리
+  studio.patchSettings({ design: { vipFx: { enabled: false } } });
+  out.length = 0; don('브이아이피', '끈뒤'); await wait();
+  assert.strictEqual(out.find((x) => x.module === 'donation').data.vip, false);
+  // 미리보기: 테스트 표시로만 보내고 후원 기록은 만들지 않음
+  out.length = 0;
+  studio.previewVipFx('galaxyPortal');
+  assert.deepStrictEqual(out.map((m) => [m.module, m.data.fxPreview, m.test]), [['donation', 'galaxyPortal', true]]);
+  assert.throws(() => studio.previewVipFx('없는효과'));
+  // 재실행 후 설정 유지
+  db.close();
+  const db2 = new Database(dir);
+  await db2.open();
+  const s2 = new Studio(db2);
+  assert.strictEqual(s2.settings.design.vipFx.mode, 'random');
+  assert.strictEqual(s2.settings.design.vipFx.enabled, false);
+  assert.strictEqual(s2.settings.design.vipFx.effects.cloudPop.enabled, true);
+  assert.strictEqual(s2.settings.design.vipFx.effects.bluePop.enabled, false);
+  db2.close();
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

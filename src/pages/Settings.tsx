@@ -18,6 +18,7 @@ export default function Settings() {
       <div className="grid2">
         <Card title="업데이트">
           <Row label="현재 버전"><b>v{init.version}</b></Row>
+          <Row label="만든 사람"><b className="credit-text">made by. Ctrl+S crew</b></Row>
           <Row label="상태"><span>{UPDATE_TEXT[u.status] || u.status}{u.status === 'downloading' ? ` ${u.progress}%` : ''}{u.available ? ` (새 버전 ${u.available})` : ''}</span></Row>
           {u.error && <div className="warnbox small">{u.error}</div>}
           <Row label="자동 업데이트"><Toggle value={s.updates.auto} onChange={(v) => patch({ updates: { auto: v } })} /></Row>
