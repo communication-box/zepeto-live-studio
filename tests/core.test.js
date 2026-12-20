@@ -283,7 +283,10 @@ test('0.1.x 데이터베이스가 0.2.0 구조로 자동 변환되고 백업된�
 
 test('수집 규칙: 기본 제페토 웹 규칙이 유효하고, 위험한 값은 거부된다', () => {
   const def = require('../rules/default-rules.json');
-  assert.ok(validateRules(def, '0.2.0'));
+  const appVersion = require('../package.json').version;
+  assert.ok(validateRules(def, appVersion));
+  assert.strictEqual(def.zepetoWeb.enterMessage, '.enter-message-dummy', '입장 배너 선택자');
+  assert.throws(() => validateRules(def, '0.2.3'), /0\.2\.4 이상/, '입장 배너 규칙은 이전 버전에 적용하지 않음');
   assert.throws(() => validateRules({ version: '9.0.0', zepetoWeb: { evil: 'x' } }, '0.2.0'), /허용되지 않는/);
   assert.throws(() => validateRules({ version: '9.0.0', liveStartUrl: 'https://evil.example/' }, '0.2.0'), /zepeto.me/);
 });
