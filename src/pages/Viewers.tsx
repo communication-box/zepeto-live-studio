@@ -33,7 +33,7 @@ function RoleDesign({ role }: { role: 'vip' | 'manager' }) {
         <p className="muted small">제페토 방송 화면에서 "매니저"로 표시되는 시청자는 자동으로 확인되어 목록에 "공식 매니저"로 표시됩니다. 위의 프로그램 내부 매니저와는 별개입니다.</p>
         <Row label="오버레이에 배지 표시"><Toggle value={d.roles.zepetoManager?.show !== false} onChange={(v) => setDesign({ roles: { zepetoManager: { show: v } } })} /></Row>
         <Row label="배지 문구"><Text value={d.roles.zepetoManager?.badge || ''} onChange={(v) => setDesign({ roles: { zepetoManager: { badge: v } } })} /></Row>
-        <Row label="배지 색상"><Color value={d.roles.zepetoManager?.color || '#6b7280'} onChange={(v) => setDesign({ roles: { zepetoManager: { color: v } } })} /></Row>
+        <Row label="배지 색상"><Color value={d.roles.zepetoManager?.color || '#3458B8'} onChange={(v) => setDesign({ roles: { zepetoManager: { color: v } } })} /></Row>
       </>}
     </Card>
   );

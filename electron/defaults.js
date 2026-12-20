@@ -81,12 +81,12 @@ function themeDesign(t) {
       vip: { badge: 'VIP', color: t.vip, nickColor: t.vip, border: t.vip, effect: 'sparkle', welcome: '{nick}님이 입장하셨습니다!', sound: '' },
       manager: { badge: '매니저', color: t.manager, nickColor: t.manager, border: t.manager, effect: 'none', welcome: '{nick}님이 입장하셨습니다', sound: '' },
       both: { entryPriority: 'vip' }, // VIP+매니저일 때 우선 적용할 입장 연출
-      zepetoManager: { show: true, badge: '공식 매니저', color: '#6b7280' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
+      zepetoManager: { show: true, badge: '매니저', color: '#3458B8' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
       badgeOrder: ['manager', 'vip'],
     },
     entry: { welcome: '{nick}님 어서오세요!', seconds: 4, fxSpeed: 'slow', groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
-    donation: { seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
-    boost: { seconds: 5, sound: '' },
+    donation: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
+    boost: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },
     ranking: { title: '참여 순위', size: 5 },
   };

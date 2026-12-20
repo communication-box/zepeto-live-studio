@@ -213,6 +213,30 @@ test('시청자 삭제: 기록·역할 이력은 지우고 방송 통계는 유�
   assert.strictEqual(studio.listViewers({ role: 'vip' }).length, 0);
 });
 
+test('제페토 매니저 배지: 기본 문구는 "매니저", 예전 "공식 매니저"는 바뀌고 같은 배지는 한 번만', async () => {
+  const { dir, db, studio } = await setup();
+  assert.strictEqual(studio.settings.design.roles.zepetoManager.badge, '매니저');
+  const d = JSON.parse(JSON.stringify(studio.settings.design));
+  d.roles.zepetoManager = { show: true, badge: '공식 매니저', color: '#6b7280' };
+  studio.saveSetting('design', d);
+  db.run("DELETE FROM settings WHERE key='__zmBadgeV2'");
+  db.close();
+  const db2 = new Database(dir);
+  await db2.open();
+  const s2 = new Studio(db2);
+  assert.deepStrictEqual(s2.settings.design.roles.zepetoManager, { show: true, badge: '매니저', color: '#3458B8' });
+  // 프로그램 매니저이면서 제페토 매니저인 시청자: "매니저" 배지 하나만
+  const out = [];
+  s2.on('overlay', (m) => out.push(m));
+  const v = s2.addViewerManually('겹치는매니저');
+  s2.setRole([v.key], 'manager', true);
+  s2.engine.ingest({ eventType: 'CHAT_MESSAGE', source: 'test', payload: { nickname: '겹치는매니저', message: '안녕', zepetoManager: true } });
+  await new Promise((r) => setTimeout(r, 50));
+  const chat = out.find((m) => m.module === 'chat');
+  assert.deepStrictEqual(chat.data.style.badges.map((b) => b.text), ['매니저']);
+  db2.close();
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

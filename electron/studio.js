@@ -23,6 +23,7 @@ class Studio extends EventEmitter {
     this.migrateVerticalLayout();
     this.migrateBlueColors();
     this.migrateWelcomeText();
+    this.migrateZepetoManagerBadge();
     this.sessionId = null;
     this.rankReal = new Map();
     this.rankTest = new Map();
@@ -99,6 +100,20 @@ class Studio extends EventEmitter {
       if (changed) this.saveSetting('design', d);
     }
     this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__welcomeV2','1')");
+  }
+
+  // 0.2.6: 제페토 매니저 배지 기본 문구 "공식 매니저" → "매니저", 회색 → 블루 (직접 바꾼 값은 유지)
+  migrateZepetoManagerBadge() {
+    if (this.db.get("SELECT value FROM settings WHERE key='__zmBadgeV2'")) return;
+    if (this.db.get("SELECT value FROM settings WHERE key='design'")) {
+      const d = clone(this.settings.design);
+      const zm = d.roles?.zepetoManager;
+      let changed = false;
+      if (zm && zm.badge === '공식 매니저') { zm.badge = '매니저'; changed = true; }
+      if (zm && String(zm.color).toLowerCase() === '#6b7280') { zm.color = '#3458B8'; changed = true; }
+      if (changed) this.saveSetting('design', d);
+    }
+    this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__zmBadgeV2','1')");
   }
 
   // 한 모듈의 개별 색상을 지워 전체 테마 색으로 되돌린다
@@ -299,7 +314,8 @@ class Studio extends EventEmitter {
       const active = order.filter((r) => viewer.roles[r]);
       for (const r of active) badges.push({ text: d.roles[r].badge, color: d.roles[r].color, role: r });
       const zm = d.roles.zepetoManager;
-      if (viewer.zepetoManager && zm?.show) badges.push({ text: zm.badge, color: zm.color, role: 'zepetoManager' });
+      // 프로그램 매니저와 제페토 매니저가 같은 문구면 배지를 한 번만 표시
+      if (viewer.zepetoManager && zm?.show && !badges.some((b) => b.text === zm.badge)) badges.push({ text: zm.badge, color: zm.color, role: 'zepetoManager' });
       // 두 역할을 모두 가진 경우 entryPriority 역할의 디자인을 우선 사용 (효과 중복 방지)
       let primary = active[0];
       if (viewer.roles.vip && viewer.roles.manager) primary = d.roles.both.entryPriority || 'vip';

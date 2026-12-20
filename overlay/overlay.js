@@ -170,6 +170,18 @@
     };
   };
 
+  // 후원·부스트 알림 모양: 카드형(기본) 또는 그림만(배경·테두리 없이). 그림만일 때 그림 둘레를 빛나게 할 수 있다
+  function alertLook(el, conf) {
+    const img = (conf.alertStyle || 'card') === 'image';
+    el.classList.toggle('img-only', img);
+    el.classList.toggle('no-text', img && conf.showText === false);
+    el.classList.toggle('glow', img && Boolean(conf.glow));
+    if (img && conf.glow) {
+      el.style.setProperty('--glow', conf.glowColor || '#A9C7FF');
+      el.style.setProperty('--glow-size', (Number(conf.glowSize) || 14) + 'px');
+    }
+  }
+
   function alertQueue(host, render, secondsOf) {
     const box = document.createElement('div');
     box.className = 'alerts';
@@ -206,7 +218,8 @@
     const queue = alertQueue(host, (el, d, test) => {
       el.className = `alert ${d.special ? 'special' : ''} ${fxClass(d.style)}`;
       el.setAttribute('style', styleVars(d.style));
-      el.innerHTML = `${d.itemImage ? `<img class="item" src="${esc(safeUrl(d.itemImage))}">` : profileImg(d.profile)}
+      alertLook(el, state.design.donation);
+      el.innerHTML = `${d.itemImage ? `<img class="item" src="${esc(safeUrl(d.itemImage))}">` : safeUrl(d.profile) ? profileImg(d.profile) : '<div class="emoji">🎁</div>'}
         <div class="big">${badgesHtml(d.style)}${esc(d.nickname)}</div>
         <div class="sub">${esc(d.item || '후원')} ${d.count > 1 ? '× ' + d.count : ''} ${d.gems ? `· ${d.gems.toLocaleString()} 젬` : ''}${testTag(test)}</div>
         ${d.message ? `<div class="msgline">${esc(d.message)}</div>` : ''}`;
@@ -220,7 +233,8 @@
     const queue = alertQueue(host, (el, d, test) => {
       el.className = 'alert';
       el.setAttribute('style', styleVars(d.style));
-      el.innerHTML = `${d.image ? `<img class="item" src="${esc(safeUrl(d.image))}">` : ''}<div class="big">🚀 ${esc(d.nickname)}</div><div class="sub">${esc(d.kind)} ${d.count > 1 ? '× ' + d.count : ''}${testTag(test)}</div>`;
+      alertLook(el, state.design.boost);
+      el.innerHTML = `${d.image ? `<img class="item" src="${esc(safeUrl(d.image))}">` : '<div class="emoji">🚀</div>'}<div class="big">${esc(d.nickname)}</div><div class="sub">${esc(d.kind)} ${d.count > 1 ? '× ' + d.count : ''}${testTag(test)}</div>`;
       playSound(state.design.boost.sound);
     }, () => state.design.boost.seconds || 5);
     return { event: (d, test) => queue.push({ ...d, mergeKey: 'boost|' + d.nickname + '|' + d.kind }, test, 0) };

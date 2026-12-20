@@ -35,6 +35,29 @@ function GiftValues() {
   );
 }
 
+// 후원·부스트 알림 모양: 카드형 / 그림만(배경·테두리 없이) + 빛나는 테두리
+function AlertLook({ mod }: { mod: 'donation' | 'boost' }) {
+  const c = useStore((s) => s.settings.design[mod]);
+  const set = (k: string, v: any) => setDesign({ [mod]: { [k]: v } });
+  const img = (c.alertStyle || 'card') === 'image';
+  return (
+    <Card title="알림 모양">
+      <Row label="모양"><span className="inline">{([['card', '카드형'], ['image', '그림만']] as [string, string][]).map(([v, l]) => (
+        <button key={v} type="button" className={(c.alertStyle || 'card') === v ? 'active' : ''} onClick={() => set('alertStyle', v)}>{l}</button>
+      ))}</span></Row>
+      {img && <>
+        <Row label="이름·아이템 글자" hint="끄면 그림만 표시"><Toggle value={c.showText !== false} onChange={(v) => set('showText', v)} /></Row>
+        <Row label="빛나는 테두리" hint="그림 둘레가 은은하게 빛남"><Toggle value={Boolean(c.glow)} onChange={(v) => set('glow', v)} /></Row>
+        {c.glow && <>
+          <Row label="빛 색상"><Color value={c.glowColor || '#A9C7FF'} onChange={(v) => set('glowColor', v)} /></Row>
+          <Row label="빛 세기"><Num value={c.glowSize ?? 14} min={4} max={40} onChange={(v) => set('glowSize', v)} /></Row>
+        </>}
+      </>}
+      <p className="muted small">{img ? '배경과 테두리 없이 아이템 그림(그림이 없으면 프로필)만 크게 표시합니다.' : '배경과 테두리가 있는 카드로 표시합니다. 색은 아래 [색상]에서 바꿉니다.'}</p>
+    </Card>
+  );
+}
+
 export function DonationPage() {
   const d = useStore((s) => s.settings.design);
   const set = (k: string, v: any) => setDesign({ donation: { [k]: v } });
@@ -52,6 +75,7 @@ export function DonationPage() {
           <Row label="특별 후원 효과음"><AssetPick kind="sound" value={d.donation.specialSound} onChange={(v) => set('specialSound', v)} /></Row>
           <p className="muted small">특별 후원은 큰 알림과 폭죽 효과로 표시됩니다. VIP·매니저의 후원에는 역할 배지와 역할 색상이 함께 적용됩니다.</p>
         </Card>
+        <AlertLook mod="donation" />
         <ModuleColors id="donation" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
         <Card title="미리보기"><Preview path="donation" height={320} /><div className="inline"><button onClick={() => safe(call('test:run', 'donation'))}>테스트 후원</button><button onClick={() => safe(call('test:run', 'specialDonation'))}>특별 후원</button></div></Card>
       </div>
@@ -152,6 +176,7 @@ export function BoostPage() {
           <Row label="표시 시간(초)"><Num value={d.boost.seconds} min={2} max={30} onChange={(v) => setDesign({ boost: { seconds: v } })} /></Row>
           <Row label="효과음"><AssetPick kind="sound" value={d.boost.sound} onChange={(v) => setDesign({ boost: { sound: v } })} /></Row>
         </Card>
+        <AlertLook mod="boost" />
         <ModuleColors id="boost" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
         <Card title="미리보기"><Preview path="boost" height={220} /><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button></Card>
       </div>
