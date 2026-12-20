@@ -5,7 +5,6 @@ import { setDesign } from './Chat';
 
 const CollectNote = ({ k }: { k: 'donation' | 'join' | 'boost' | 'follow' }) => {
   const v = useStore((s) => s.status.eventsCollecting?.[k]);
-  if (k === 'join') return <div className="warnbox">제페토 웹 화면에는 시청자 입장 알림이 표시되지 않아, 프로그램 안의 제페토 창으로는 입장을 수집할 수 없습니다. 이 화면의 설정은 팔로우 알림과 (예비 방식으로 입장이 수집되는 경우의) 입장 알림에 쓰입니다.</div>;
   if (v === true) return <div className="okbox">이번 방송에서 실제로 수집되고 있습니다.</div>;
   return <div className="muted small">이번 방송에서 아직 이 알림이 나오지 않았습니다. 실제로 수집된 경우에만 자동으로 표시됩니다.</div>;
 };

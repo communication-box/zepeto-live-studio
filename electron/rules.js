@@ -15,7 +15,7 @@ const SELECTOR_FIELDS = {
 
 const ZEPETO_WEB_FIELDS = [
   'livePath', 'rowItem', 'rowIndexAttr', 'chatRow', 'chatNickname', 'chatMessage', 'chatBadge', 'chatLevel', 'managerBadgeText',
-  'profileImage', 'userIdFromImage', 'systemRow', 'systemText', 'giftIcon', 'giftPattern', 'boostPattern', 'followPattern', 'joinPattern',
+  'profileImage', 'userIdFromImage', 'systemRow', 'systemText', 'giftIcon', 'giftPattern', 'boostPattern', 'followPattern', 'joinPattern', 'enterMessage',
 ];
 
 function cmpVersion(a, b) {

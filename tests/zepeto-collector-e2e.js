@@ -10,11 +10,13 @@ app.disableHardwareAcceleration();
 const U = (id) => `https://static-zepeto.pstatic.net/users/${id}/profile/aaaa.png`;
 const chatRow = (i, nick, msg, { manager, level = 3, uid = '64acd84c951c8e08ea02b85b' } = {}) => `<div data-index="${i}"><div class="w-full flex items-start gap-[8px] py-[10px]"><img class="w-[28px] h-[28px] rounded-full" alt="${nick} profile" src="${U(uid)}"><div class="flex-1 flex min-w-0 flex-col"><div><div class="Typography__Caption--12--SB flex items-center w-fit break-all"><span class="inline-block truncate align-bottom text-ellipsis">${nick}</span>${manager ? '<span class="bg-white rounded-[4px] text-Gray-72 text-[8px] font-bold">매니저</span>' : ''}<div class="flex items-center ml-[3px] h-[13px] rounded-[4px] px-[3px]" style="background-color: rgb(255, 94, 0);"><img alt="" class="w-[10px]" src="https://asset-zepetoful.zepeto.io/x"><span class="text-[8px] font-bold text-white">${level}</span></div></div></div><div><div class="Typography__Body--13--M">${msg}</div></div></div></div></div>`;
 const sysRow = (i, text, icon) => `<div data-index="${i}"><div class="flex items-center w-full min-h-[44px] py-[6px] "><div class="w-[28px] h-[28px] rounded-full flex-none"><img alt="" class="w-full h-full rounded-full" src="${U('5de9131274231e8e73f19a45')}"></div><div style="display:inline-block"></div><div class="Typography__Body--13--SB Typography__LineClamp">${text}${icon ? '<img alt="" class="inline-block w-[18px]" src="https://asset-zepetoful.zepeto.io/QZ/gift">' : ''}</div></div></div>`;
+const banner = (nick, days) => `<div class="relative max-h-[48px] mx-[16px] overflow-hidden box-border enter-message-dummy"><div class="flex items-center w-full min-h-[44px] py-[6px] opacity-0"><div class="w-[28px] h-[28px] rounded-full flex-none"><img alt="" class="w-full h-full rounded-full" src="https://asset-zepetoful.zepeto.io/QA/x/en"></div><div style="display:inline-block"></div><div class="Typography__Body--13--SB Typography__LineClamp">${nick}님이 입장했어요 (${days}일째)</div></div><div class="flex items-center w-full min-h-[44px] py-[6px] absolute top-0"><div class="Typography__Body--13--SB Typography__LineClamp">${nick}님이 입장했어요 (${days}일째)</div></div></div>`;
 const page = `<!doctype html><html><head><title>테스트스트리머 - 방송 - ZEPETO Live</title></head><body>
 <div class="VirtualList__Wrapper"><div class="VirtualList__RowItemWrapper">
 <div data-index="0"><div class="flex items-center min-h-[44px] py-[6px]"><div class="Typography__Body--13--M">“건전한 라이브 방송을 위해 상시 모니터링 중이며…”</div></div></div>
 ${chatRow(1, '옛날채팅', '연결 전 채팅')}
-</div></div></body></html>`;
+</div></div>
+<div class="absolute w-full left-0 bottom-[53px]"><div class="relative w-full h-full" id="enter">${banner('연결전입장', 1)}</div></div></body></html>`;
 
 app.whenReady().then(async () => {
   const srv = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(page); }).listen(0, '127.0.0.1');
@@ -35,18 +37,25 @@ app.whenReady().then(async () => {
   await add(sysRow(4, '설이 L &nbsp;<div class="Typography__Body--13--M !inline">님이 부스트를 보냈어요.</div>'));
   await add(sysRow(5, '유하리 님이 스트리머를 팔로우했어요'));
   await add(chatRow(6, '로야', '안녕하세요', { manager: true, level: 6 })); // 같은 사람이 같은 말을 다시 해도 수집
+  // 입장 배너: 새 배너가 뜨면 수집, 같은 배너가 다시 그려져도 한 번만
+  const enter = (html) => win.webContents.executeJavaScript(`document.getElementById('enter').innerHTML = ${JSON.stringify(html)}; 0`);
+  await wait(200); await enter(banner('🌸뿌링ꕤ', 1));
+  await wait(200); await enter(banner('🌸뿌링ꕤ', 1));
+  await wait(200); await enter(banner('이안', 2));
   // 가상 목록이 오래된 행을 지우고 다시 그려도 중복 수집되지 않아야 함
   await win.webContents.executeJavaScript(`document.querySelector('[data-index="2"]').remove(); 0`);
   await add(chatRow(2, '로야', '안녕하세요', { manager: true, level: 6 }));
   await wait(800);
-  const summary = events.map((e) => [e.eventType, e.payload.nickname, e.payload.message || e.payload.item || e.payload.kind || '', e.payload.userId ? 'id' : '-', e.payload.zepetoManager ? 'M' : '', e.payload.fanLevel ?? '', e.payload.itemImage ? 'img' : ''].join('|'));
+  const summary = events.map((e) => [e.eventType, e.payload.nickname, e.payload.message || e.payload.item || e.payload.kind || '', e.payload.userId ? 'id' : '-', e.payload.zepetoManager ? 'M' : '', e.payload.fanLevel ?? '', e.payload.itemImage ? 'img' : '', e.payload.visitDays ?? ''].join('|'));
   console.log(JSON.stringify({ statuses: statuses.map((s) => s.type), summary }, null, 1));
   const expect = [
-    'CHAT_MESSAGE|로야|안녕하세요|id|M|6|',
-    'DONATION|🎀설이 L|ZOY 마이크|id|||img',
-    'BOOST|설이 L|부스트|id|||',
-    'FOLLOW|유하리||id|||',
-    'CHAT_MESSAGE|로야|안녕하세요|id|M|6|',
+    'CHAT_MESSAGE|로야|안녕하세요|id|M|6||',
+    'DONATION|🎀설이 L|ZOY 마이크|id|||img|',
+    'BOOST|설이 L|부스트|id||||',
+    'FOLLOW|유하리||id||||',
+    'CHAT_MESSAGE|로야|안녕하세요|id|M|6||',
+    'VIEWER_JOIN|🌸뿌링ꕤ||-||||1',
+    'VIEWER_JOIN|이안||-||||2',
   ];
   const ok = JSON.stringify(summary) === JSON.stringify(expect) && statuses.some((s) => s.type === 'attached');
   console.log(ok ? 'ZEPETO_COLLECTOR_PASS' : 'ZEPETO_COLLECTOR_FAIL');

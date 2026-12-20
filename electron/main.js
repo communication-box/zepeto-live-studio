@@ -253,7 +253,7 @@ function onZepetoStatus(s) {
       st.broadcast = 'verifying';
       st.chatCollecting = false;
       st.lastError = '';
-      st.eventsCollecting = { donation: null, join: false, boost: null, follow: null }; // 웹 화면에는 입장 알림이 표시되지 않음
+      st.eventsCollecting = { donation: null, join: null, boost: null, follow: null }; // 입장은 채팅 목록 아래 배너에서 수집
       const streamer = st.pageTitle.split(' - ')[0] || '';
       studio.saveSetting('collector', { ...studio.settings.collector, lastCastId: st.castId, lastStreamer: streamer });
       clearTimeout(zwFirstEventTimer);

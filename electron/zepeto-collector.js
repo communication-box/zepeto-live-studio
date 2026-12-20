@@ -11,6 +11,9 @@
     let castId = null;
     let attached = false;
     let lastUrl = '';
+    // 입장 알림은 채팅 목록이 아니라 목록 아래에 잠깐 뜨는 배너로 표시된다 (2026-12-20 확인)
+    const seenBanner = new WeakMap(); // 배너 요소 → 마지막으로 읽은 문구
+    const recentJoin = new Map(); // 닉네임 → 마지막 수집 시각 (같은 배너가 다시 그려질 때 중복 방지)
 
     const q = (el, sel) => { try { return sel ? el.querySelector(sel) : null; } catch (e) { return null; } };
     const qa = (el, sel) => { try { return sel ? [...el.querySelectorAll(sel)] : []; } catch (e) { return []; } };
@@ -68,6 +71,34 @@
       return null;
     }
 
+    function banners() {
+      return qa(document, R.enterMessage || '.enter-message-dummy');
+    }
+
+    // initial: 연결 시점에 이미 떠 있는 배너는 보내지 않고 기억만 한다
+    function scanJoins(initial) {
+      const pat = re(R.joinPattern) || /^(.+?)\s*님이 (?:입장|들어왔)/;
+      for (const b of banners()) {
+        const t = txt(q(b, R.systemText) || b).split('\n')[0].trim();
+        if (!t || seenBanner.get(b) === t) continue;
+        seenBanner.set(b, t);
+        if (initial) continue;
+        const m = t.match(pat);
+        if (!m) continue;
+        const nickname = m[1].trim();
+        const now = Date.now();
+        if (now - (recentJoin.get(nickname) || 0) < 5000) continue;
+        recentJoin.set(nickname, now);
+        const days = t.match(/\((\d+)일째\)/);
+        const img = q(b, R.profileImage);
+        emit({
+          eventType: 'VIEWER_JOIN',
+          payload: { nickname, userId: userIdFrom(img), profile: profileFrom(img), visitDays: days ? Number(days[1]) : undefined },
+          eventId: `zw-${castId}-join-${nickname}-${now}`, timestamp: now, source: 'zepeto-web',
+        });
+      }
+    }
+
     function rows() {
       return qa(document, R.rowItem).map((el) => ({ el, i: Number(el.getAttribute(R.rowIndexAttr || 'data-index')) })).filter((r) => Number.isFinite(r.i));
     }
@@ -96,14 +127,14 @@
       lastIndex = -1;
       const waitList = () => {
         if (!attached) return;
-        if (rows().length) { scan(true); status({ type: 'attached', castId, title: document.title }); return; }
+        if (rows().length) { scan(true); scanJoins(true); status({ type: 'attached', castId, title: document.title }); return; }
         setTimeout(waitList, 1000);
       };
       attached = true;
       observer = new MutationObserver(() => {
         if (timer) return;
         // requestAnimationFrame은 창이 가려지면 멈추므로 타이머 사용
-        timer = setTimeout(() => { timer = null; scan(false); }, 80);
+        timer = setTimeout(() => { timer = null; scan(false); scanJoins(false); }, 80);
       });
       observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
       status({ type: 'waiting', castId, title: document.title });
@@ -142,6 +173,7 @@
       stop() { detach(); clearInterval(interval); clearInterval(beat); },
       _scan: scan,
       _parse: parse,
+      _scanJoins: scanJoins,
     };
   }
 

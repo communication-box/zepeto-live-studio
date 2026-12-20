@@ -200,7 +200,7 @@
       el.className = `entry role-${esc(first.role)} ${fxClass(first.style)}`;
       el.setAttribute('style', styleVars(first.style));
       const text = items.length === 1 ? first.text : `${items.slice(0, 3).map((i) => i.nickname).join(', ')}${items.length > 3 ? ` 외 ${items.length - 3}명` : ''}님이 입장하셨습니다`;
-      el.innerHTML = `${items.length === 1 ? profileImg(first.profile) : ''}<span>${items.length === 1 ? badgesHtml(first.style) : ''}</span><span class="t">${esc(text)}</span>${testTag(test)}`;
+      el.innerHTML = `${items.length === 1 ? profileImg(first.profile) : ''}<span class="bdg">${items.length === 1 ? badgesHtml(first.style) : ''}</span><span class="t">${esc(text)}</span>${testTag(test)}`;
       box.appendChild(el);
       while (box.children.length > 6) box.firstChild.remove();
       playSound(first.sound);

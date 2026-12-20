@@ -30,7 +30,7 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .badges-top .badge { font-size: .5em; padding: 2px 6px; margin: 0; line-height: 1.1; }
 .msg.has-top .pf { margin-top: calc(1.05em + 3px); }
 .style-card .bwrap { flex: 1; }
-.badge { display: inline-block; font-size: .62em; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; margin-right: 5px; vertical-align: middle; }
+.badge { white-space: nowrap; flex: none; display: inline-block; font-size: .62em; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; margin-right: 5px; vertical-align: middle; }
 .icon { margin-right: 4px; }
 .msg.hl .body { border-width: calc(var(--bw) + 1px); }
 .fx-sparkle { position: relative; }
@@ -67,6 +67,7 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .entry.role-vip, .entry.role-both { border-width: 3px; box-shadow: 0 0 18px var(--bc); }
 .entry .pf { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 .entry .t { font-weight: 700; }
+.entry .bdg { flex: none; display: inline-flex; align-items: center; }
 .entry.out { animation: outFade .5s forwards; }
 canvas.particles { position: absolute; inset: 0; pointer-events: none; }
 
