@@ -363,6 +363,7 @@ function ipc() {
   h('viewers:list', (q) => studio.listViewers(q));
   h('viewers:add', (nick) => studio.addViewerManually(nick));
   h('viewers:setRole', (keys, role, on) => studio.setRole(keys, role, on));
+  h('viewers:delete', (keys) => studio.deleteViewers(keys));
   h('viewers:update', (key, patch) => studio.updateViewer(key, patch));
   h('viewers:detail', (key) => studio.viewerStats(key));
 

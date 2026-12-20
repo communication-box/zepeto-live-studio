@@ -165,9 +165,9 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .viewers .pf { width: 26px; height: 26px; border-radius: 50%; display: inline-block; background: var(--c-tint); object-fit: cover; vertical-align: middle; }
 .viewers td.memo { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .role { font-size: 11px; padding: 2px 9px; border-radius: var(--radius-pill); background: var(--c-soft); border: 1px solid var(--line); font-weight: 600; }
-.role.r-vip { background: #FFF3D6; border-color: #F6DFA8; color: #8A5B00; }
-.role.r-manager { background: var(--c-tint); border-color: var(--c-light); color: var(--c-deep); }
-.role.r-both { background: #EEE9FF; border-color: #D6CCFA; color: #5940B0; }
+.role.r-vip { background: var(--c-soft); border-color: var(--c-light); color: var(--c-deep); }
+.role.r-manager { background: var(--c-border); border-color: var(--c-primary); color: var(--text); }
+.role.r-both { background: var(--c-deep); border-color: var(--c-deep); color: #fff; }
 .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: 460px; background: var(--c-card); border-left: 1px solid var(--line); padding: 20px; overflow-y: auto; z-index: 20; box-shadow: -8px 0 30px rgba(38,59,112,.12); }
 .drawer header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .drawer .row .lbl { width: 130px; }
@@ -190,6 +190,18 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .toasts { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
 .toast { background: var(--c-card); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--c-primary); padding: 10px 16px; border-radius: 10px; max-width: 420px; box-shadow: 0 6px 20px rgba(38,59,112,.14); }
 .toast.ok { border-left-color: var(--ok); } .toast.error { border-left-color: var(--no); }
+
+/* 시청자 추가 입력창 자동 완성 */
+.suggest-wrap { position: relative; display: inline-flex; }
+.suggest { position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; width: 320px; max-height: 300px; overflow-y: auto; background: var(--c-card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(38,59,112,.14); z-index: 30; padding: 4px; }
+.suggest button { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: none; text-align: left; padding: 6px 8px; border-radius: 8px; min-height: 0; }
+.suggest button:hover { background: var(--c-tint); }
+.suggest .pf { width: 24px; height: 24px; border-radius: 50%; flex: none; background: var(--c-tint); object-fit: cover; display: inline-block; }
+.suggest .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.suggest small { flex: none; font-size: 11px; }
+.suggest-empty { padding: 8px 10px; font-size: 12px; color: var(--muted); }
+button.danger { color: var(--c-danger); border-color: #F5C7D0; }
+button.danger:hover:not(:disabled) { background: var(--c-danger-bg); border-color: var(--c-danger); }
 
 /* ---------- 오버레이 편집기 ---------- */
 .editor { display: grid; grid-template-columns: 230px 1fr 280px; gap: 12px; height: calc(100vh - 190px); min-height: 460px; }

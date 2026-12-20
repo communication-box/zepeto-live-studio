@@ -127,6 +127,11 @@ export function EntryPage() {
             <Row label="효과음"><AssetPick kind="sound" value={d.roles[r].sound} onChange={(v) => setR(r, 'sound', v)} /></Row>
           </Card>
         ))}
+        <Card title="VIP·매니저 입장 효과">
+          <Row label="효과 속도" hint="별·하트·반짝임이 떠오르는 속도"><Select value={d.entry.fxSpeed || 'slow'} onChange={(v) => setE('fxSpeed', v)} options={[['slow', '천천히'], ['normal', '보통'], ['fast', '빠르게']]} /></Row>
+          <Row label="효과 유지 시간(초)" hint="입장 알림이 떠 있는 동안 계속"><Num value={d.entry.seconds} min={1} max={20} onChange={(v) => setE('seconds', v)} /></Row>
+          <p className="muted small">효과 모양(별·하트·반짝임)은 위의 VIP·매니저 입장 연출에서 고릅니다.</p>
+        </Card>
         <Card title="VIP + 매니저 동시 보유 시">
           <Row label="우선 적용할 입장 연출"><Select value={d.roles.both.entryPriority} onChange={(v) => setDesign({ roles: { both: { entryPriority: v } } })} options={[['vip', 'VIP 연출'], ['manager', '매니저 연출']]} /></Row>
           <p className="muted small">두 역할의 효과가 겹치지 않도록 선택한 역할의 연출 하나만 실행합니다. 배지는 두 개 모두 표시됩니다.</p>

@@ -104,6 +104,36 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
     setSel(new Set());
     load();
   };
+  // 직접 추가 입력창 아래에 일치하는 시청자 계정 목록
+  const [sugg, setSugg] = useState<any[]>([]);
+  const [suggOpen, setSuggOpen] = useState(false);
+  useEffect(() => {
+    const t = newNick.trim();
+    if (!t) { setSugg([]); return; }
+    const id = setTimeout(() => call('viewers:list', { search: t, role: 'all', sort: 'last_seen' }).then((r: any[]) => setSugg(r.slice(0, 8))), 120);
+    return () => clearTimeout(id);
+  }, [newNick]);
+  const pickSugg = async (v: any) => {
+    setSuggOpen(false);
+    setNewNick('');
+    if (fixedRole) {
+      const has = fixedRole === 'vip' ? v.is_vip : v.is_manager;
+      if (has) return toast(`${v.nickname}님은 이미 ${ROLE_LABEL[fixedRole]}입니다`);
+      await setRole(fixedRole, true, [v.key]);
+    } else {
+      setQ({ ...q, search: v.nickname });
+    }
+  };
+  const removeViewers = async () => {
+    if (!keys.length) return toast('삭제할 시청자를 선택하세요', 'error');
+    const names = list.filter((v) => sel.has(v.key)).slice(0, 3).map((v) => v.nickname).join(', ');
+    if (!window.confirm(`${names}${keys.length > 3 ? ` 외 ${keys.length - 3}명` : ''}을(를) 삭제할까요?\n메모, 닉네임별 디자인, VIP·매니저 지정과 역할 이력이 함께 지워지며 되돌릴 수 없습니다.\n(지난 방송 통계의 채팅·후원 수는 유지됩니다)`)) return;
+    const n = await safe(call('viewers:delete', keys));
+    if (n !== undefined) toast(`${n}명을 삭제했습니다`, 'ok');
+    setSel(new Set());
+    if (detail && keys.includes(detail.key)) setDetail(null);
+    load();
+  };
   const addViewer = async () => {
     const v: any = await safe(call('viewers:add', newNick));
     if (!v) return;
@@ -128,7 +158,21 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
             <option value="vip_since">VIP 지정일 순</option><option value="manager_since">매니저 지정일 순</option>
           </select>
           <span className="spacer" />
-          <input placeholder="닉네임으로 직접 추가" value={newNick} onChange={(e) => setNewNick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addViewer()} />
+          <span className="suggest-wrap">
+            <input placeholder="닉네임으로 직접 추가" value={newNick} onChange={(e) => { setNewNick(e.target.value); setSuggOpen(true); }} onFocus={() => setSuggOpen(true)} onBlur={() => setTimeout(() => setSuggOpen(false), 150)} onKeyDown={(e) => { if (e.key === 'Enter') { setSuggOpen(false); addViewer(); } if (e.key === 'Escape') setSuggOpen(false); }} />
+            {suggOpen && newNick.trim() && (
+              <div className="suggest">
+                {sugg.length === 0 ? <div className="suggest-empty">일치하는 시청자가 없습니다. Enter를 누르면 새로 추가합니다.</div> : sugg.map((v) => (
+                  <button key={v.key} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pickSugg(v)}>
+                    {v.profile ? <img className="pf" src={v.profile} alt="" /> : <span className="pf" />}
+                    <span className="nm">{v.nickname}</span>
+                    {roleOf(v) !== 'normal' && <span className={`role r-${roleOf(v)}`}>{ROLE_LABEL[roleOf(v)]}</span>}
+                    <small className="muted">채팅 {v.chat_count} · {fmtTime(v.last_seen)}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
           <button onClick={addViewer}>{fixedRole ? `${ROLE_LABEL[fixedRole]}로 추가` : '추가'}</button>
         </div>
         <div className="toolbar">
@@ -136,6 +180,7 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
           {(!fixedRole || fixedRole === 'vip') && <><button onClick={() => setRole('vip', true)}>VIP 지정</button><button onClick={() => setRole('vip', false)}>VIP 해제</button></>}
           {(!fixedRole || fixedRole === 'manager') && <><button onClick={() => setRole('manager', true)}>매니저 지정</button><button onClick={() => setRole('manager', false)}>매니저 해제</button></>}
           {!fixedRole && <select value="" onChange={(e) => e.target.value && setCombined(e.target.value)}><option value="">역할 일괄 변경…</option>{Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+          {!fixedRole && <><span className="spacer" /><button className="danger" onClick={removeViewers} disabled={!sel.size}>선택 삭제</button></>}
         </div>
         <table className="viewers">
           <thead><tr>

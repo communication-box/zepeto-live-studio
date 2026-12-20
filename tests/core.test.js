@@ -199,6 +199,20 @@ test('입장 문구에 역할 이름이 배지와 겹쳐 나오지 않는다', a
   db2.close();
 });
 
+test('시청자 삭제: 기록·역할 이력은 지우고 방송 통계는 유지한다', async () => {
+  const { studio } = await setup();
+  const a = studio.addViewerManually('지울사람');
+  const b = studio.addViewerManually('남길사람');
+  studio.setRole([a.key], 'vip', true);
+  studio.updateViewer(a.key, { memo: '메모' });
+  assert.strictEqual(studio.deleteViewers([a.key, 'nick:없는사람']), 1);
+  assert.ok(!studio.db.get('SELECT key FROM viewers WHERE key=?', [a.key]), '삭제된 시청자 기록 없음');
+  assert.ok(!studio.listViewers().some((v) => v.key === a.key));
+  assert.ok(studio.listViewers().some((v) => v.key === b.key));
+  assert.strictEqual(studio.roleHistory(a.key).length, 0);
+  assert.strictEqual(studio.listViewers({ role: 'vip' }).length, 0);
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

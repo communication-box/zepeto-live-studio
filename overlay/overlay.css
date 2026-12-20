@@ -41,9 +41,9 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .icon { margin-right: 4px; }
 .msg.hl .body { border-width: calc(var(--bw) + 1px); }
 .fx-sparkle { position: relative; }
-.fx-sparkle::after { content: '✦ ✧ ✦'; position: absolute; top: -10px; right: 8px; font-size: .7em; color: var(--sparkle, #A9C7FF); animation: twinkle 1.2s infinite alternate; pointer-events: none; }
-.fx-hearts::after { content: '♥ ♡ ♥'; position: absolute; top: -10px; right: 8px; font-size: .7em; color: #648FF5; animation: twinkle 1s infinite alternate; }
-.fx-stars::after { content: '★ ☆ ★'; position: absolute; top: -10px; right: 8px; font-size: .7em; color: #A9C7FF; animation: twinkle 1.1s infinite alternate; }
+.fx-sparkle::after { content: '✦ ✧ ✦'; position: absolute; top: -10px; right: 8px; font-size: .7em; color: var(--sparkle, #A9C7FF); animation: twinkle 2.4s ease-in-out infinite alternate; pointer-events: none; }
+.fx-hearts::after { content: '♥ ♡ ♥'; position: absolute; top: -10px; right: 8px; font-size: .7em; color: #648FF5; animation: twinkle 2.2s ease-in-out infinite alternate; }
+.fx-stars::after { content: '★ ☆ ★'; position: absolute; top: -10px; right: 8px; font-size: .7em; color: #A9C7FF; animation: twinkle 2.3s ease-in-out infinite alternate; }
 .fx-hearts, .fx-stars { position: relative; }
 @keyframes twinkle { from { opacity: .25; transform: scale(.9); } to { opacity: 1; transform: scale(1.1); } }
 

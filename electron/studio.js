@@ -247,6 +247,22 @@ class Studio extends EventEmitter {
     return changed;
   }
 
+  // 시청자 삭제: 시청자 기록·메모·개별 디자인·역할 이력을 지운다.
+  // 방송 통계(지난 방송의 채팅·후원 수)는 그대로 두기 위해 이벤트 기록은 남긴다.
+  deleteViewers(keys) {
+    let n = 0;
+    for (const key of keys || []) {
+      if (!this.db.get('SELECT key FROM viewers WHERE key=?', [key])) continue;
+      this.db.run('DELETE FROM viewers WHERE key=?', [key]);
+      this.db.run('DELETE FROM role_history WHERE viewer_key=?', [key]);
+      this.rankReal.delete(key);
+      this.rankTest.delete(key);
+      n++;
+    }
+    if (n) { this.db.flush(); this.emit('state'); }
+    return n;
+  }
+
   updateViewer(key, { memo, custom }) {
     if (memo !== undefined) this.db.run('UPDATE viewers SET memo=? WHERE key=?', [String(memo).slice(0, 2000), key]);
     if (custom !== undefined) this.db.run('UPDATE viewers SET custom=? WHERE key=?', [JSON.stringify(custom || {}), key]);

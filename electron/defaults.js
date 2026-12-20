@@ -84,7 +84,7 @@ function themeDesign(t) {
       zepetoManager: { show: true, badge: '공식 매니저', color: '#6b7280' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
       badgeOrder: ['manager', 'vip'],
     },
-    entry: { welcome: '{nick}님 어서오세요!', seconds: 4, groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
+    entry: { welcome: '{nick}님 어서오세요!', seconds: 4, fxSpeed: 'slow', groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
     donation: { seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
     boost: { seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },

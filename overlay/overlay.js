@@ -79,6 +79,38 @@
     })(performance.now());
   }
 
+  // VIP·매니저 입장 효과: 별·하트·반짝임이 알림이 떠 있는 동안 천천히 떠오르다 사라진다
+  const FX_SPEED = { slow: 0.45, normal: 0.8, fast: 1.4 };
+  function roleBurst(host, kind, ms, speed) {
+    const cv = document.createElement('canvas');
+    cv.className = 'particles';
+    host.appendChild(cv);
+    const w = (cv.width = host.clientWidth), h = (cv.height = host.clientHeight);
+    const ctx = cv.getContext('2d');
+    const glyphs = { hearts: ['♥', '♡'], stars: ['★', '☆'], sparkle: ['✦', '✧'] }[kind] || ['✦', '✧'];
+    const colors = ['#648FF5', '#A9C7FF', '#3458B8', '#ffffff'];
+    const k = FX_SPEED[speed] || FX_SPEED.slow;
+    const ps = Array.from({ length: 16 }, (_, i) => ({
+      x: Math.random() * w, y: h + Math.random() * h * 0.6, s: 12 + Math.random() * 12, v: (0.5 + Math.random() * 0.7) * k,
+      p: Math.random() * 6, g: glyphs[i % glyphs.length], c: colors[(Math.random() * colors.length) | 0],
+    }));
+    const start = performance.now(), end = start + ms;
+    (function frame(t) {
+      if (!cv.isConnected) return;
+      ctx.clearRect(0, 0, w, h);
+      const fade = Math.min(1, (end - t) / 800); // 마지막 0.8초 동안 서서히 사라짐
+      for (const p of ps) {
+        p.y -= p.v; p.p += 0.03 * k;
+        if (p.y < -30) { p.y = h + 20; p.x = Math.random() * w; }
+        ctx.globalAlpha = Math.max(0, fade) * (0.55 + 0.35 * Math.sin(p.p));
+        ctx.fillStyle = p.c;
+        ctx.font = `${p.s}px sans-serif`;
+        ctx.fillText(p.g, p.x + Math.sin(p.p) * 10, p.y);
+      }
+      if (t < end) requestAnimationFrame(frame); else cv.remove();
+    })(start);
+  }
+
   // 배경 파티클 (하트/별/눈)
   function ambient(host, kind) {
     const cv = document.createElement('canvas');
@@ -211,7 +243,7 @@
       box.appendChild(el);
       while (box.children.length > 6) box.firstChild.remove();
       playSound(first.sound);
-      if (first.role !== 'normal') confetti(el, 1800);
+      if (first.role !== 'normal') roleBurst(el, first.style?.effect && first.style.effect !== 'none' ? first.style.effect : 'sparkle', (e.seconds || 4) * 1000, e.fxSpeed || 'slow');
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, (e.seconds || 4) * 1000);
     }
     return {
