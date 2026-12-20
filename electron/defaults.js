@@ -10,23 +10,23 @@ const MODULES = [
   { id: 'manager', name: '매니저', path: 'manager' },
 ];
 
-// VIP 후원 효과 15종 (그림은 overlay/vipfx.js에서 캔버스로 직접 그린다)
+// VIP 후원 효과 15종: 후원 알림 주변을 꾸미는 작은 입자 장식 (overlay/vipfx.js에서 캔버스로 그린다)
 const VIP_FX = [
-  { id: 'bluePop', name: '블루 팝', color: '#4C8DFF', desc: '푸른 원형 파동이 퍼지며 작은 별빛이 튀어나옵니다.', duration: 3 },
-  { id: 'roseBloom', name: '로즈 블룸', color: '#FF6FA8', desc: '장미가 피어나고 꽃잎과 작은 하트가 흩어집니다.', duration: 3.5 },
-  { id: 'goldenTreasure', name: '골든 트레저', color: '#F2B53A', desc: '황금 보물상자가 열리며 보석과 코인이 솟아오릅니다.', duration: 4 },
-  { id: 'galaxyPortal', name: '갤럭시 포털', color: '#8B5CF6', desc: '보랏빛 은하 소용돌이가 모였다가 퍼집니다.', duration: 3.5 },
-  { id: 'emeraldGarden', name: '에메랄드 가든', color: '#22B07D', desc: '덩굴과 잎이 자라나고 초록 꽃이 피어납니다.', duration: 4 },
-  { id: 'phoenixFlare', name: '피닉스 플레어', color: '#F0533A', desc: '불꽃 날개가 펼쳐지고 깃털 불씨로 흩어집니다.', duration: 3.5 },
-  { id: 'prismRainbow', name: '프리즘 레인보우', color: 'linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcB77,#4d96ff,#9b5de5)', desc: '회전하는 프리즘에서 무지갯빛 광선이 퍼집니다.', duration: 4 },
-  { id: 'silverSnow', name: '실버 스노우', color: '#C9D3E3', desc: '은빛 눈 결정과 눈송이가 천천히 흩날립니다.', duration: 4 },
-  { id: 'sunsetBurst', name: '선셋 버스트', color: '#FF9F43', desc: '따뜻한 석양빛과 살구빛 입자가 퍼집니다.', duration: 3 },
-  { id: 'aquaDream', name: '아쿠아 드림', color: '#3DD6C6', desc: '물방울이 떠오르고 빛나는 해파리가 유영합니다.', duration: 4 },
-  { id: 'blackEclipse', name: '블랙 이클립스', color: '#2B2F3A', desc: '어두운 일식 둘레에 은빛 빛과 별빛이 드러납니다.', duration: 4 },
-  { id: 'cloudPop', name: '구름 팡팡', color: '#F3F6FF', desc: '폭신한 구름이 통통 튀다 팡 터지며 하트와 별이 나옵니다.', duration: 3 },
-  { id: 'butterfly', name: '버터플라이', color: '#9AA8FF', desc: '나비들이 날아들며 반짝이는 가루를 남깁니다.', duration: 4 },
-  { id: 'diamond', name: '다이아몬드', color: '#9FD3FF', desc: '커다란 다이아몬드가 회전하며 면마다 빛을 반사합니다.', duration: 4 },
-  { id: 'angelWings', name: '엔젤 윙', color: '#F5E3A1', desc: '천사 날개가 펼쳐지고 흰 깃털이 흩날립니다.', duration: 4 },
+  { id: 'bluePop', name: '블루 팝', color: '#4C8DFF', desc: '테두리 바깥으로 푸른 별가루가 톡톡 튀고, 외곽을 따라 푸른빛이 흐릅니다.', duration: 3 },
+  { id: 'roseBloom', name: '로즈 블룸', color: '#FF6FA8', desc: '좌우 바깥으로 작은 장미 꽃잎과 하트가 흩날립니다.', duration: 3.5 },
+  { id: 'goldenTreasure', name: '골든 트레저', color: '#F2B53A', desc: '모서리에서 금빛 별가루와 작은 코인·보석 조각이 흩어집니다.', duration: 3.5 },
+  { id: 'galaxyPortal', name: '갤럭시 포털', color: '#8B5CF6', desc: '보랏빛 은하 먼지가 외곽을 돌고 별똥별이 바깥 여백을 지나갑니다.', duration: 3.5 },
+  { id: 'emeraldGarden', name: '에메랄드 가든', color: '#22B07D', desc: '좌우 바깥으로 작은 잎사귀가 돌며 떨어집니다.', duration: 3.5 },
+  { id: 'phoenixFlare', name: '피닉스 플레어', color: '#F0533A', desc: '바깥쪽에서 작은 붉은 불티가 위로 떠오릅니다.', duration: 3 },
+  { id: 'prismRainbow', name: '프리즘 레인보우', color: 'linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcB77,#4d96ff,#9b5de5)', desc: '무지갯빛 조각이 외곽을 따라 흐르며 색이 바뀝니다.', duration: 3.5 },
+  { id: 'silverSnow', name: '실버 스노우', color: '#C9D3E3', desc: '좌우 여백에 작은 눈송이가 천천히 흩날립니다.', duration: 4 },
+  { id: 'sunsetBurst', name: '선셋 버스트', color: '#FF9F43', desc: '위·아래 바깥으로 주황빛 별가루가 퍼지고 테두리를 빛이 스칩니다.', duration: 3 },
+  { id: 'aquaDream', name: '아쿠아 드림', color: '#3DD6C6', desc: '좌우 바깥에서 작은 물방울과 기포가 떠오릅니다.', duration: 4 },
+  { id: 'blackEclipse', name: '블랙 이클립스', color: '#2B2F3A', desc: '외곽에 은빛 별가루와 옅은 검은빛 입자, 작은 실버 링이 반짝입니다.', duration: 3.5 },
+  { id: 'cloudPop', name: '구름 팡팡', color: '#F3F6FF', desc: '바깥쪽에 작은 구름 조각이 통통 나타나고 파스텔 하트·별이 흩어집니다.', duration: 3 },
+  { id: 'butterfly', name: '버터플라이', color: '#9AA8FF', desc: '작은 나비들이 바깥 여백을 따라 날며 반짝이는 가루를 남깁니다.', duration: 4 },
+  { id: 'diamond', name: '다이아몬드', color: '#9FD3FF', desc: '모서리에서 작은 다이아몬드 조각이 반짝이며 흩어집니다.', duration: 3.5 },
+  { id: 'angelWings', name: '엔젤 윙', color: '#F5E3A1', desc: '좌우 바깥으로 작은 흰 깃털이 흩날리고 모서리에 금빛이 반짝입니다.', duration: 4 },
 ];
 
 const THEMES = {
@@ -107,7 +107,8 @@ function themeDesign(t) {
     donation: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
     // VIP 후원 효과: 프로그램에 등록된 VIP가 후원했을 때만 실행
     vipFx: {
-      enabled: true, mode: 'default', defaultId: 'bluePop', size: 120, offsetX: 0, offsetY: 0, maxQueue: 3,
+      // 장식은 후원 상자 바깥 여백(margin: 상자 높이 대비 %)에만. 입자 밀도·크기·속도는 %
+      enabled: true, mode: 'default', defaultId: 'bluePop', density: 100, particleSize: 100, speed: 100, margin: 35, maxQueue: 3,
       effects: Object.fromEntries(VIP_FX.map((f) => [f.id, { enabled: true, duration: f.duration }])),
     },
     boost: { showIn: 'entry', entryText: '🚀 {nick}님이 부스트를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
@@ -168,6 +169,7 @@ const DEFAULT_SETTINGS = {
   priority: ['individual', 'role', 'default'], // 디자인 우선순위
   ranking: { criterion: 'chat' }, // chat | uniqueChat | donationCount | donationAmount | visits
   gemGoal: { target: 1000, current: 0, autoAccumulate: true },
+  giftEffects: {}, // 아이템 이름 → 제페토 선물 연출 시간(초). 이 시간이 지난 뒤 후원 알림 표시 (0·없음이면 바로)
   giftValues: {}, // 아이템 이름 → 젬 값 (제페토 웹 화면에는 젬 수량이 표시되지 않으므로 직접 지정)
   knownGifts: [], // 실제 방송에서 확인된 선물 아이템 [{ name, image, firstSeen }]
   layout: VERTICAL_LAYOUT,

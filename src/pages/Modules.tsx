@@ -14,18 +14,21 @@ function GiftValues() {
   const [name, setName] = useState('');
   const known: any[] = s.knownGifts || [];
   const values = s.giftValues || {};
+  const effects = s.giftEffects || {};
   return (
     <Card title="아이템별 젬 값">
       <p className="muted small">제페토 화면에는 "OO님이 ZOY 마이크 선물을 보냈어요"처럼 아이템 이름만 나오고 젬 수량은 나오지 않습니다. 아이템별 젬 값을 정해 두면 젬 목표, 순위, 통계에 반영됩니다. 정하지 않은 아이템은 0젬으로 계산하고 "젬 값 미설정"으로 표시합니다. 실제 방송에서 받은 아이템은 자동으로 목록에 추가됩니다.</p>
+      <p className="muted small"><b>제페토 연출 시간</b>: 제페토에서 선물을 받으면 방송 화면에 자체 연출이 나오는 아이템이 있습니다. 그런 아이템은 연출 길이(초)를 적어 두면, 연출이 끝난 뒤에 후원 알림과 VIP 효과가 나옵니다. 비워 두면 바로 표시됩니다.</p>
       <table>
-        <thead><tr><th></th><th>아이템</th><th>젬 값</th></tr></thead>
+        <thead><tr><th></th><th>아이템</th><th>젬 값</th><th>제페토 연출 시간(초)</th></tr></thead>
         <tbody>
-          {known.length === 0 && <tr><td colSpan={3} className="muted center">아직 받은 선물이 없습니다. 실제 방송에서 선물이 들어오면 여기에 추가됩니다.</td></tr>}
+          {known.length === 0 && <tr><td colSpan={4} className="muted center">아직 받은 선물이 없습니다. 실제 방송에서 선물이 들어오면 여기에 추가됩니다.</td></tr>}
           {known.map((g) => (
             <tr key={g.name}>
               <td>{g.image ? <img src={g.image} alt="" style={{ width: 22, height: 22 }} /> : null}</td>
               <td>{g.name}</td>
               <td><input type="number" min={0} style={{ width: 110 }} placeholder="미설정" defaultValue={values[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setValue', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
+              <td><input type="number" min={0} max={60} step={0.5} style={{ width: 110 }} placeholder="없음 (바로)" defaultValue={effects[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setEffect', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
             </tr>
           ))}
         </tbody>

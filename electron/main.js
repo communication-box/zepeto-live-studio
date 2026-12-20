@@ -423,6 +423,7 @@ function ipc() {
     studio.saveSetting('giftValues', v);
     return v;
   });
+  h('gifts:setEffect', (name, seconds) => studio.setGiftEffect(name, seconds));
   h('gifts:add', (name) => {
     name = String(name || '').trim();
     if (!name) throw new Error('아이템 이름을 입력하세요');

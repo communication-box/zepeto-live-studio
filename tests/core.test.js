@@ -319,6 +319,21 @@ test('VIP 후원 효과: VIP만 효과, 일반은 그대로, 지정·랜덤·끄
   db2.close();
 });
 
+test('제페토 연출이 있는 선물은 설정한 시간 뒤에 알림, 없는 선물은 바로', async () => {
+  const { studio, out } = await setup();
+  const wait = () => new Promise((r) => setTimeout(r, 30));
+  assert.deepStrictEqual(studio.setGiftEffect('왕관', 4.3), { 왕관: 4.5 }, '0.5초 단위');
+  studio.setGiftEffect('로켓', 99);
+  assert.strictEqual(studio.settings.giftEffects['로켓'], 60, '최대 60초');
+  studio.setGiftEffect('로켓', '');
+  assert.strictEqual(studio.settings.giftEffects['로켓'], undefined, '비우면 바로 표시');
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'g1', payload: { nickname: 'a', item: '왕관', count: 1 } });
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'g2', payload: { nickname: 'b', item: '꽃', count: 1 } });
+  await wait();
+  const d = out.filter((m) => m.module === 'donation').map((m) => [m.data.item, m.data.delayMs]);
+  assert.deepStrictEqual(d, [['왕관', 4500], ['꽃', 0]]);
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

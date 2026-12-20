@@ -281,6 +281,15 @@ class Studio extends EventEmitter {
     return true;
   }
 
+  // 선물별 제페토 연출 시간(초) 저장. 0이나 빈 값이면 바로 표시
+  setGiftEffect(name, seconds) {
+    const v = { ...(this.settings.giftEffects || {}) };
+    const n = Number(seconds);
+    if (seconds === null || seconds === '' || !Number.isFinite(n) || n <= 0) delete v[name]; else v[name] = Math.min(60, Math.round(n * 2) / 2);
+    this.saveSetting('giftEffects', v);
+    return v;
+  }
+
   // 시청자 삭제: 시청자 기록·메모·개별 디자인·역할 이력을 지운다.
   // 방송 통계(지난 방송의 채팅·후원 수)는 그대로 두기 위해 이벤트 기록은 남긴다.
   deleteViewers(keys) {
@@ -467,6 +476,8 @@ class Studio extends EventEmitter {
         id: e.eventId, nickname: p.nickname, item: p.item || '', itemImage: p.itemImage || '',
         count: p.count || 1, gems, gemsKnown: p.gemsKnown !== false, ts: e.timestamp, special,
         mergeKey: `${p.nickname}|${p.item}`, vip: Boolean(vipFx), vipFx,
+        // 제페토에서 자체 연출이 나오는 선물은 그 연출이 끝난 뒤 알림을 띄운다
+        delayMs: Math.round(Math.min(60, Math.max(0, Number(this.settings.giftEffects?.[p.item]) || 0)) * 1000),
       }, isTest);
     });
 

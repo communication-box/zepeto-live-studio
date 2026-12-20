@@ -48,7 +48,7 @@ export default function VipFxPage() {
   return (
     <div className="col">
       <div className="page-head">
-        <div><h2>VIP 후원 효과</h2><p className="muted">VIP 관리에 등록된 VIP가 후원했을 때만 전용 효과가 재생됩니다. 일반 시청자 후원은 기존 후원 알림 그대로입니다.</p></div>
+        <div><h2>VIP 후원 효과</h2><p className="muted">VIP 관리에 등록된 VIP가 후원했을 때만, 후원 알림 바깥 여백을 작은 입자로 꾸밉니다. 후원 알림 상자 안(그림·닉네임·후원명·젬)은 보호 영역이라 장식이 겹치지 않습니다. 일반 시청자 후원은 기존 후원 알림 그대로입니다.</p></div>
         <div className="head-right"><span className="muted">효과 사용</span><Toggle value={c.enabled !== false} onChange={(v) => set({ enabled: v })} /></div>
       </div>
       <PerVip list={list} />
@@ -58,11 +58,12 @@ export default function VipFxPage() {
             <button key={v} type="button" className={(c.mode || 'default') === v ? 'active' : ''} onClick={() => set({ mode: v })}>{l}</button>
           ))}</span></Row>
           <Row label="기본 효과"><Select value={c.defaultId || 'bluePop'} onChange={(v) => set({ defaultId: v })} options={list.map((f) => [f.id, f.name + (on(f.id) ? '' : ' (꺼짐)')] as [string, string])} /></Row>
-          <Row label="효과 크기" hint="후원 상자 대비 %"><Num value={c.size ?? 120} min={50} max={250} step={5} onChange={(v) => set({ size: v })} /></Row>
-          <Row label="가로 위치" hint="후원 상자 가운데 기준 %"><Num value={c.offsetX ?? 0} min={-100} max={100} step={5} onChange={(v) => set({ offsetX: v })} /></Row>
-          <Row label="세로 위치" hint="후원 상자 가운데 기준 %"><Num value={c.offsetY ?? 0} min={-100} max={100} step={5} onChange={(v) => set({ offsetY: v })} /></Row>
+          <Row label="입자 밀도" hint="기본 100%"><Num value={c.density ?? 100} min={30} max={200} step={10} onChange={(v) => set({ density: v })} /></Row>
+          <Row label="입자 크기" hint="기본 100%"><Num value={c.particleSize ?? 100} min={50} max={200} step={10} onChange={(v) => set({ particleSize: v })} /></Row>
+          <Row label="움직임 속도" hint="기본 100%"><Num value={c.speed ?? 100} min={40} max={200} step={10} onChange={(v) => set({ speed: v })} /></Row>
+          <Row label="외곽 여백 범위" hint="후원 상자 높이 대비 %"><Num value={c.margin ?? 35} min={10} max={100} step={5} onChange={(v) => set({ margin: v })} /></Row>
           <Row label="대기열 최대" hint="연속 후원 시 쌓이는 효과 수"><Num value={c.maxQueue ?? 3} min={1} max={10} onChange={(v) => set({ maxQueue: v })} /></Row>
-          <p className="muted small">효과는 한 번에 하나씩 차례로 재생되고, 대기열이 가득 차면 넘치는 효과는 건너뜁니다. 같은 후원이 다시 들어와도 효과는 한 번만 재생됩니다. 선택 순서: VIP별 지정 효과 → (랜덤이면) 켜진 효과 중 무작위 → 기본 효과.</p>
+          <p className="muted small">장식은 후원 상자 바깥 여백에만, 알림보다 뒤에 그려집니다. 효과는 한 번에 하나씩 차례로 재생되고, 대기열이 가득 차면 넘치는 효과는 건너뜁니다. 같은 후원이 다시 들어와도 효과는 한 번만 재생됩니다. 선택 순서: VIP별 지정 효과 → (랜덤이면) 켜진 효과 중 무작위 → 기본 효과.</p>
         </Card>
         <Card title="미리보기" right={<button onClick={() => safe(call('test:run', 'vipDonation'))}>VIP 후원 테스트</button>}>
           <Preview path="donation" height={340} />

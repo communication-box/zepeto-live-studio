@@ -215,30 +215,41 @@
 
   // VIP 후원 효과 재생기 (페이지에 하나, 효과는 하나씩 차례로)
   const vipFx = window.VipFx ? window.VipFx.createVipFxPlayer() : null;
-  function playVipFx(host, id, key) {
-    const c = state.design.vipFx || {};
+  const fxConf = () => state.design.vipFx || {};
+  // 단독 후원 주소(/overlay/donation)는 창 전체가 후원 상자이므로, 장식이 들어갈 바깥 여백을 남긴다
+  function singleInset() {
+    const c = fxConf();
+    if (page === 'all' || c.enabled === false) return 0;
+    const pct = Number(c.margin ?? 35);
+    return Math.round((Math.min(window.innerWidth, window.innerHeight) * pct) / (100 + 2 * pct));
+  }
+  function playVipFx(host, box, id, key) {
+    const c = fxConf();
     if (!vipFx || !id) return;
-    const dur = c.effects?.[id]?.duration;
     vipFx.push({
-      key, id, duration: dur,
-      // 효과 영역: 후원 상자 가운데를 기준으로 크기(%)·위치(%)를 적용
-      rect: () => {
-        const b = host.getBoundingClientRect();
-        const k = (Number(c.size) || 120) / 100;
-        const w = b.width * k, h = Math.max(b.height, b.width * 0.8) * k;
-        const cx = b.left + b.width / 2 + (Number(c.offsetX) || 0) / 100 * b.width;
-        const cy = b.top + b.height / 2 + (Number(c.offsetY) || 0) / 100 * b.height;
-        return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+      key, id, duration: c.effects?.[id]?.duration, density: c.density, size: c.particleSize, speed: c.speed,
+      // 장식은 후원 상자(보호 영역) 바깥 여백에만, 알림보다 뒤에 그린다
+      layout: () => {
+        const pct = Number(c.margin ?? 35) / 100;
+        if (page === 'all') {
+          const sc = host.getBoundingClientRect().width / (host.offsetWidth || 1);
+          return { parent: host.parentElement, before: host, x: host.offsetLeft, y: host.offsetTop, w: host.offsetWidth, h: host.offsetHeight, scale: sc, margin: host.offsetHeight * pct };
+        }
+        return { parent: host, before: box, x: box.offsetLeft, y: box.offsetTop, w: box.offsetWidth, h: box.offsetHeight, scale: 1, margin: singleInset() };
       },
     }, Number(c.maxQueue) || 3);
   }
 
   R.donation = (host) => {
-    // 후원 알림은 편집기의 후원 상자 크기에 꽉 맞게 그린다 (글자·그림 크기도 상자 높이에 맞춤)
-    const fit = () => host.style.setProperty('--u', Math.max(1, host.clientHeight / 100) + 'px');
-    fit();
-    window.addEventListener('resize', fit);
     host.classList.add('dn-fit');
+    let box = null;
+    // 후원 알림은 편집기의 후원 상자 크기에 꽉 맞게 그린다 (글자·그림 크기도 상자 높이에 맞춤)
+    const fit = () => {
+      if (!box) return;
+      const m = singleInset();
+      box.style.inset = m ? m + 'px' : '';
+      host.style.setProperty('--u', Math.max(1, box.clientHeight / 100) + 'px');
+    };
     const queue = alertQueue(host, (el, d, test) => {
       fit();
       el.className = `alert dn ${d.special && !d.vip ? 'special' : ''} ${d.vip ? 'vip' : ''}`;
@@ -252,15 +263,24 @@
       if (!el.dataset.shown) {
         el.dataset.shown = '1';
         playSound(d.special ? ds.specialSound || ds.sound : ds.sound);
-        // VIP 후원이면 VIP 전용 효과, 아니면 기존 특별 후원 폭죽
-        if (d.vip && d.vipFx) playVipFx(host, d.vipFx, d.id);
+        // VIP 후원이면 알림 주변 장식 효과, 아니면 기존 특별 후원 폭죽
+        if (d.vip && d.vipFx) playVipFx(host, box, d.vipFx, d.id);
         else if (d.special) confetti(host);
       }
     }, () => state.design.donation.seconds || 6);
+    box = host.querySelector('.alerts');
+    fit();
+    window.addEventListener('resize', fit);
     return {
+      state: () => fit(),
       event: (d, test) => {
-        if (d.fxPreview) return playVipFx(host, d.fxPreview); // 미리보기: 효과만 재생 (알림·기록 없음)
-        queue.push({ ...d }, test, state.design.donation.mergeWindowMs);
+        if (d.fxPreview) { // 미리보기: 상자 자리에 장식 효과만 (알림·기록 없음, 가림 방지 규칙 동일)
+          fit();
+          return playVipFx(host, box, d.fxPreview);
+        }
+        // 제페토 자체 연출이 있는 선물은 연출이 끝난 뒤 표시
+        const push = () => queue.push({ ...d }, test, state.design.donation.mergeWindowMs);
+        if (d.delayMs > 0) setTimeout(push, d.delayMs); else push();
       },
     };
   };
