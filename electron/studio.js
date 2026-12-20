@@ -281,6 +281,21 @@ class Studio extends EventEmitter {
     return true;
   }
 
+  // 제페토 웹 페이지에 있는 현재 라이브 선물 목록을 선물 목록에 미리 넣는다 (이름만, 그림은 처음 받을 때 채움)
+  mergeGiftCatalog(items) {
+    const list = Array.isArray(items) ? items : [];
+    const have = new Set(this.settings.knownGifts.map((g) => g.name));
+    const add = [];
+    for (const it of list.slice(0, 300)) {
+      const name = String(it?.name || '').trim().slice(0, 60);
+      if (!name || have.has(name)) continue;
+      have.add(name);
+      add.push({ name, image: '', firstSeen: Date.now(), catalog: true });
+    }
+    if (add.length) this.saveSetting('knownGifts', [...this.settings.knownGifts, ...add]);
+    return add.length;
+  }
+
   // 선물별 제페토 연출 시간(초) 저장. 0이나 빈 값이면 바로 표시
   setGiftEffect(name, seconds) {
     const v = { ...(this.settings.giftEffects || {}) };
@@ -401,8 +416,11 @@ class Studio extends EventEmitter {
         p.gems = Number.isFinite(v) ? v * (p.count || 1) : 0;
         p.gemsKnown = Number.isFinite(v);
       } else p.gemsKnown = p.gems !== undefined;
-      if (!isTest && p.item && !this.settings.knownGifts.some((g) => g.name === p.item)) {
-        this.saveSetting('knownGifts', [...this.settings.knownGifts, { name: p.item, image: p.itemImage || '', firstSeen: Date.now() }]);
+      if (!isTest && p.item) {
+        const known = this.settings.knownGifts.find((g) => g.name === p.item);
+        if (!known) this.saveSetting('knownGifts', [...this.settings.knownGifts, { name: p.item, image: p.itemImage || '', firstSeen: Date.now() }]);
+        // 미리 추가해 둔 선물(그림 없음)은 처음 받을 때 그림을 채운다
+        else if (!known.image && p.itemImage) this.saveSetting('knownGifts', this.settings.knownGifts.map((g) => (g.name === p.item ? { ...g, image: p.itemImage } : g)));
       }
     });
 

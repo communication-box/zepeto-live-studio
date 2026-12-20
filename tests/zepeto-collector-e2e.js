@@ -16,6 +16,10 @@ const page = `<!doctype html><html><head><title>테스트스트리머 - 방송 -
 <div data-index="0"><div class="flex items-center min-h-[44px] py-[6px]"><div class="Typography__Body--13--M">“건전한 라이브 방송을 위해 상시 모니터링 중이며…”</div></div></div>
 ${chatRow(1, '옛날채팅', '연결 전 채팅')}
 </div></div>
+<script>
+// 제페토 페이지가 채팅 행 컴포넌트에 넘기는 선물 목록(liveItems)을 흉내
+setTimeout(() => { const r = document.querySelector('[data-index="0"]'); r['__reactFiber$test'] = { child: { memoizedProps: { liveItems: { LIVE_WEBP_4: { id: 'LIVE_WEBP_4', name: '왕관', thumbnail: 'x#' }, LIVE_WEBP_CAKE: { id: 'LIVE_WEBP_CAKE', name: '케이크', thumbnail: 'y#' } } }, child: null, sibling: null } }; }, 100);
+</script>
 <div class="absolute w-full left-0 bottom-[53px]"><div class="relative w-full h-full" id="enter">${banner('연결전입장', 1)}</div></div></body></html>`;
 
 app.whenReady().then(async () => {
@@ -45,9 +49,9 @@ app.whenReady().then(async () => {
   // 가상 목록이 오래된 행을 지우고 다시 그려도 중복 수집되지 않아야 함
   await win.webContents.executeJavaScript(`document.querySelector('[data-index="2"]').remove(); 0`);
   await add(chatRow(2, '로야', '안녕하세요', { manager: true, level: 6 }));
-  await wait(800);
+  await wait(9000); // 선물 목록은 8초 뒤 첫 시도
   const summary = events.map((e) => [e.eventType, e.payload.nickname, e.payload.message || e.payload.item || e.payload.kind || '', e.payload.userId ? 'id' : '-', e.payload.zepetoManager ? 'M' : '', e.payload.fanLevel ?? '', e.payload.itemImage ? 'img' : '', e.payload.visitDays ?? ''].join('|'));
-  console.log(JSON.stringify({ statuses: statuses.map((s) => s.type), summary }, null, 1));
+  console.log(JSON.stringify({ statuses: [...new Set(statuses.map((s) => s.type))], summary }, null, 1));
   const expect = [
     'CHAT_MESSAGE|로야|안녕하세요|id|M|6||',
     'DONATION|🎀설이 L|ZOY 마이크|id|||img|',
@@ -57,7 +61,9 @@ app.whenReady().then(async () => {
     'VIEWER_JOIN|🌸뿌링ꕤ||-||||1',
     'VIEWER_JOIN|이안||-||||2',
   ];
-  const ok = JSON.stringify(summary) === JSON.stringify(expect) && statuses.some((s) => s.type === 'attached');
+  const catalog = statuses.find((s) => s.type === 'catalog');
+  console.log('CATALOG', JSON.stringify(catalog && catalog.items));
+  const ok = JSON.stringify(summary) === JSON.stringify(expect) && statuses.some((s) => s.type === 'attached') && JSON.stringify(catalog && catalog.items.map((i) => i.name)) === JSON.stringify(['왕관', '케이크']);
   console.log(ok ? 'ZEPETO_COLLECTOR_PASS' : 'ZEPETO_COLLECTOR_FAIL');
   srv.close();
   app.exit(ok ? 0 : 1);

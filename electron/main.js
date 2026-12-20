@@ -237,6 +237,7 @@ function openZepetoWindow() {
 
 function onZepetoStatus(s) {
   const st = studio.status;
+  if (s.type === 'catalog') { studio.mergeGiftCatalog(s.items); return; }
   if (s.type === 'page') {
     st.liveDetected = false;
     st.pageUrl = String(s.url || '').slice(0, 300);

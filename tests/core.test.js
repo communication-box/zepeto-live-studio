@@ -334,6 +334,17 @@ test('제페토 연출이 있는 선물은 설정한 시간 뒤에 알림, 없�
   assert.deepStrictEqual(d, [['왕관', 4500], ['꽃', 0]]);
 });
 
+test('선물 목록 미리 채우기: 이름만 추가, 이미 있는 선물은 그대로, 처음 받을 때 그림 채움', async () => {
+  const { studio } = await setup();
+  studio.saveSetting('knownGifts', [{ name: '케이크', image: 'https://x/cake.png', firstSeen: 1 }]);
+  assert.strictEqual(studio.mergeGiftCatalog([{ id: 'A', name: '왕관' }, { id: 'B', name: '케이크' }, { id: 'C', name: '' }, { id: 'A', name: '왕관' }]), 1);
+  assert.deepStrictEqual(studio.settings.knownGifts.map((g) => [g.name, g.image]), [['케이크', 'https://x/cake.png'], ['왕관', '']]);
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'w1', payload: { nickname: 'a', item: '왕관', count: 1, itemImage: 'https://x/crown.png' } });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.strictEqual(studio.settings.knownGifts.find((g) => g.name === '왕관').image, 'https://x/crown.png');
+  assert.strictEqual(studio.settings.knownGifts.length, 2, '중복 추가 없음');
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');
