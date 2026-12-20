@@ -46,6 +46,8 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
   ];
 
   return (
+    <>
+    <div className="page-head"><div><h2>대시보드</h2><p className="muted">방송 연결 상태와 실시간 이벤트를 한눈에 확인합니다.</p></div></div>
     <div className="grid2">
       <div className="col">
         <Card title="연결 상태" right={<div className="inline"><button onClick={() => go('connect')}>연결 화면</button><button className="primary" onClick={() => safe(call('zepeto:open'))}>{st.zepetoWindow ? '제페토 창 보기' : '▶ 방송 시작'}</button></div>}>
@@ -83,5 +85,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         </Card>
       </div>
     </div>
+    </>
   );
 }

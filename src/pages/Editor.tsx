@@ -149,6 +149,8 @@ export default function Editor() {
   const usedModules = new Set(els.filter((e) => e.type === 'module').map((e) => e.module));
 
   return (
+    <>
+    <div className="page-head"><div><h2>오버레이 편집기</h2><p className="muted">방송 화면에 표시할 모듈과 요소의 위치·크기를 편집합니다.</p></div></div>
     <div className="editor">
       <div className="ed-left">
         <h4>요소 추가</h4>
@@ -255,5 +257,6 @@ export default function Editor() {
         )}
       </div>
     </div>
+    </>
   );
 }
