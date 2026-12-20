@@ -10,7 +10,7 @@ const TYPE_LABEL: Record<string, string> = {
 export const TESTS: [string, string][] = [
   ['chat', '일반 채팅'], ['vipChat', 'VIP 채팅'], ['managerChat', '매니저 채팅'], ['bothChat', 'VIP+매니저 채팅'],
   ['join', '일반 입장'], ['vipJoin', 'VIP 입장'], ['managerJoin', '매니저 입장'], ['bothJoin', 'VIP+매니저 입장'],
-  ['donation', '후원'], ['specialDonation', '특별 후원'], ['vipDonation', 'VIP 후원'], ['boost', '부스트'], ['follow', '팔로우'], ['gemReached', '젬 목표 달성'], ['ranking', '순위 변경'],
+  ['donation', '후원'], ['specialDonation', '특별 후원'], ['vipDonation', 'VIP 후원'], ['boost', '부스트'], ['boostNth', 'N번째 부스트'], ['follow', '팔로우'], ['gemReached', '젬 목표 달성'], ['ranking', '순위 변경'],
 ];
 
 export function TestPanel() {

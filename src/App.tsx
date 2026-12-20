@@ -10,10 +10,11 @@ import Themes from './pages/Themes';
 import Stats from './pages/Stats';
 import Settings from './pages/Settings';
 import VipFxPage from './pages/VipFx';
+import AutoChatPage from './pages/AutoChat';
 
 // 메뉴는 하는 일별로 묶는다
 const MENU_GROUPS: [string, [string, string, string][]][] = [
-  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['stats', '방송 통계', '▤']]],
+  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['stats', '방송 통계', '▤']]],
   ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛']]],
   ['시청자 · VIP', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]],
   ['꾸미기', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
@@ -59,7 +60,7 @@ export default function App() {
   const go = (p: string) => setPage(p);
 
   const body = {
-    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
+    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
     entry: <EntryPage />, boost: <BoostPage />, ranking: <RankingPage />, vip: <Viewers fixedRole="vip" />, manager: <Viewers fixedRole="manager" />,
     viewers: <Viewers />, editor: <Editor />, themes: <Themes />, stats: <Stats />, settings: <Settings />,
   }[page];
@@ -86,6 +87,7 @@ export default function App() {
           <StatusDot ok={st.liveDetected} label="내 방송" />
           <StatusDot ok={st.broadcast === 'connected' ? true : st.broadcast === 'verifying' ? null : false} label={st.broadcast === 'verifying' ? '검증 중' : '방송 연결'} />
           <StatusDot ok={st.chatCollecting} label="채팅 수집" />
+          {settings.autoChat?.enabled && <StatusDot ok={st.autoChat?.paused ? false : st.autoChat?.checked && !st.autoChat?.reason ? true : null} label="자동 채팅" />}
           <StatusDot ok={st.obsClients > 0 ? true : st.overlayClients > 0 ? null : false} label={`OBS ${st.obsClients || 0}`} />
           <span className="spacer" />
           {settings.testMode && <span className="pill warn">테스트 모드: OBS에 테스트 이벤트 출력 중</span>}

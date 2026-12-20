@@ -51,6 +51,7 @@
           payload: {
             nickname, message, userId: userIdFrom(img), profile: profileFrom(img),
             zepetoManager: badges.some((b) => b === (R.managerBadgeText || '매니저')),
+            isStreamer: badges.some((b) => b === (R.streamerBadgeText || '스트리머')), // 스트리머 본인이 쓴 채팅
             fanLevel: /^\d+$/.test(level) ? Number(level) : undefined,
           },
         };
@@ -65,7 +66,11 @@
         const icon = q(sysRoot, R.giftIcon);
         return { eventType: 'DONATION', payload: { ...base, nickname: m[1].trim(), item: m[2].trim(), count: 1, itemImage: profileFrom(icon) } };
       }
-      if ((m = text.match(re(R.boostPattern)))) return { eventType: 'BOOST', payload: { ...base, nickname: m[1].trim(), kind: '부스트', count: 1 } };
+      if ((m = text.match(re(R.boostPattern)))) {
+        // "○○님이 2번째 부스트를 보냈어요": 같은 시청자가 이 방송에서 보낸 몇 번째 부스트인지
+        const nth = Number(m[2]) || 1;
+        return { eventType: 'BOOST', payload: { ...base, nickname: m[1].trim(), kind: nth > 1 ? `${nth}번째 부스트` : '부스트', nth, count: 1 } };
+      }
       if ((m = text.match(re(R.followPattern)))) return { eventType: 'FOLLOW', payload: { ...base, nickname: m[1].trim() } };
       if ((m = text.match(re(R.joinPattern)))) return { eventType: 'VIEWER_JOIN', payload: { ...base, nickname: m[1].trim() } };
       return null;

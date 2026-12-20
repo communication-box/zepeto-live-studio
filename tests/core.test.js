@@ -461,3 +461,153 @@ test('수집 규칙: 기본 제페토 웹 규칙이 유효하고, 위험한 값�
   assert.throws(() => validateRules({ version: '9.0.0', zepetoWeb: { evil: 'x' } }, '0.2.0'), /허용되지 않는/);
   assert.throws(() => validateRules({ version: '9.0.0', liveStartUrl: 'https://evil.example/' }, '0.2.0'), /zepeto.me/);
 });
+
+// ---------- 자동 채팅 ----------
+const { AutoChat, fill } = require('../electron/autochat');
+const { DEFAULT_SETTINGS } = require('../electron/defaults');
+const flush = () => new Promise((r) => setImmediate(r));
+
+function autoChatHarness(t, over = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  const cfg = { ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS.autoChat)), enabled: true, ...over };
+  const sent = [];
+  const ac = new AutoChat({ settings: () => cfg, myNickname: () => '스트리머' });
+  ac.sender = async (text) => { sent.push(text); return { ok: true }; };
+  const ev = (eventType, payload, extra = {}) => ac.handle({ event: { eventType, source: 'zepeto-web', payload }, isTest: false, ...extra });
+  const tick = async (ms) => { t.mock.timers.tick(ms); await flush(); await flush(); };
+  return { ac, cfg, sent, ev, tick };
+}
+
+test('자동 채팅: 문구 치환과 길이 제한', () => {
+  assert.strictEqual(fill('{nick}님 {item} 감사!', { nick: '별', item: 'ZOY 마이크 3개' }), '별님 ZOY 마이크 3개 감사!');
+  assert.ok(fill('{nick}'.repeat(10), { nick: 'ㄱ'.repeat(30) }).length <= 100);
+});
+
+test('자동 채팅: 입장 인사·쿨타임·본인 제외·최소 간격', async (t) => {
+  const { sent, ev, tick } = autoChatHarness(t, { minIntervalSec: 3 });
+  ev('VIEWER_JOIN', { nickname: '하늘' });
+  ev('VIEWER_JOIN', { nickname: '하늘' }); // 쿨타임 안 재입장
+  ev('VIEWER_JOIN', { nickname: '스트리머' }); // 본인
+  ev('VIEWER_JOIN', { nickname: '바다' });
+  await tick(0);
+  assert.deepStrictEqual(sent, ['하늘님 어서오세요! 반가워요 😊']);
+  await tick(2000);
+  assert.strictEqual(sent.length, 1, '3초 간격 전에는 보내지 않음');
+  await tick(1000);
+  assert.deepStrictEqual(sent, ['하늘님 어서오세요! 반가워요 😊', '바다님 어서오세요! 반가워요 😊']);
+});
+
+test('자동 채팅: 연속 선물·부스트는 묶어서 한 번, 후원이 입장보다 먼저', async (t) => {
+  const { sent, ev, tick } = autoChatHarness(t, { minIntervalSec: 1 });
+  ev('DONATION', { nickname: '별', item: 'ZOY 마이크', count: 1 });
+  ev('DONATION', { nickname: '별', item: 'ZOY 마이크', count: 1 });
+  ev('DONATION', { nickname: '별', item: 'ZOY 마이크', count: 1 });
+  ev('BOOST', { nickname: '달', count: 1 });
+  ev('BOOST', { nickname: '달', count: 1 });
+  await tick(5000); // 선물 묶기 5초
+  assert.deepStrictEqual(sent, ['별님 ZOY 마이크 3개 선물 감사합니다! 💝']);
+  ev('VIEWER_JOIN', { nickname: '구름' });
+  await tick(1000);
+  await tick(5000); // 부스트 묶기 10초가 끝나면 입장 인사보다 먼저
+  await tick(1000);
+  await tick(1000);
+  assert.strictEqual(sent.filter((s) => s.startsWith('달님 부스트')).length, 1);
+  assert.ok(sent.includes('구름님 어서오세요! 반가워요 😊'));
+});
+
+test('자동 채팅: 꺼져 있거나 테스트 이벤트면 제페토로 보내지 않는다', async (t) => {
+  const { ac, cfg, sent, ev, tick } = autoChatHarness(t);
+  ac.handle({ event: { eventType: 'VIEWER_JOIN', source: 'test', payload: { nickname: '테스트' } }, isTest: true });
+  assert.strictEqual(ac.log[0].status, 'preview');
+  cfg.enabled = false;
+  ev('VIEWER_JOIN', { nickname: '하늘' });
+  cfg.enabled = true;
+  cfg.follow.enabled = false;
+  ev('FOLLOW', { nickname: '하늘' });
+  await tick(10000);
+  assert.deepStrictEqual(sent, []);
+});
+
+test('자동 채팅: 로그인이 풀리면 멈추고 대기열을 비운다, 넘치는 입장 인사는 건너뛴다', async (t) => {
+  const { ac, sent, ev, tick } = autoChatHarness(t, { minIntervalSec: 1, maxQueue: 2 });
+  ac.sender = async (text) => { sent.push(text); return { ok: false, reason: '로그인 필요', fatal: true }; };
+  for (const n of ['a', 'b', 'c', 'd']) ev('VIEWER_JOIN', { nickname: n });
+  assert.ok(ac.log.some((l) => l.status === 'dropped'));
+  await tick(0);
+  assert.strictEqual(ac.paused, '로그인 필요');
+  ev('VIEWER_JOIN', { nickname: 'e' });
+  await tick(5000);
+  assert.strictEqual(sent.length, 1);
+  ac.resume();
+  ac.sender = async (text) => { sent.push(text); return { ok: true }; };
+  ev('VIEWER_JOIN', { nickname: 'f' });
+  await tick(1000);
+  assert.strictEqual(sent.at(-1), 'f님 어서오세요! 반가워요 😊');
+});
+
+test('자동 채팅: 스튜디오 이벤트 엔진과 연결, 방송 연결 전에는 보내지 않음', async (t) => {
+  const { db, studio } = await setup();
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 2_000_000 });
+  const sent = [];
+  studio.autoChat.sender = async (text) => { sent.push(text); return { ok: true }; };
+  studio.patchSettings({ autoChat: { enabled: true, follow: { text: '{nick}님 고마워요' } } });
+  studio.engine.ingest({ eventType: 'FOLLOW', source: 'zepeto-web', payload: { nickname: '유하리' } });
+  t.mock.timers.tick(0); await flush();
+  assert.deepStrictEqual(sent, [], '제페토 창이 방송에 연결되지 않으면 보내지 않음');
+  assert.strictEqual(studio.autoChat.log[0].status, 'skipped');
+  studio.status.broadcast = 'connected';
+  studio.status.zepetoWindow = true;
+  studio.engine.ingest({ eventType: 'FOLLOW', source: 'zepeto-web', payload: { nickname: '이안' } });
+  t.mock.timers.tick(3000); await flush(); await flush();
+  assert.deepStrictEqual(sent, ['이안님 고마워요']);
+  studio.patchSettings({ autoChat: { enabled: false } });
+  db.close();
+});
+
+test('자동 채팅: N번째 부스트 문구', async (t) => {
+  const { sent, ev, tick } = autoChatHarness(t, { minIntervalSec: 1 });
+  ev('BOOST', { nickname: '달', nth: 1 });
+  ev('BOOST', { nickname: '별', nth: 2 });
+  ev('BOOST', { nickname: '별', nth: 3 }); // 묶이면 마지막 번째로
+  await tick(10000); await tick(1000);
+  assert.deepStrictEqual(sent.sort(), ['달님 부스트 감사합니다! ⚡', '별님 3번째 부스트 감사합니다! ⚡'].sort());
+});
+
+test('N번째 부스트는 부스트 알림에 "2번째 부스트"로 표시된다 (예전 문구를 저장해 둔 경우 포함)', async () => {
+  const { studio, out } = await setup();
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓', kind: '2번째 부스트', nth: 2, count: 1 } });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.strictEqual(out.find((m) => m.module === 'entry' && m.data.role === 'boost').data.text, '🚀 로켓님이 2번째 부스트를 보냈어요!');
+  out.length = 0;
+  studio.patchSettings({ design: { boost: { entryText: '🚀 {nick}님이 부스트를 보냈어요!' } } }); // 0.2.9까지의 기본 문구
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓1', nth: 5, count: 1 } });
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓2', count: 1 } });
+  await new Promise((r) => setTimeout(r, 30));
+  const texts = out.filter((m) => m.module === 'entry').map((m) => m.data.text);
+  assert.deepStrictEqual(texts, ['🚀 로켓1님이 5번째 부스트를 보냈어요!', '🚀 로켓2님이 부스트를 보냈어요!']);
+  out.length = 0;
+  studio.patchSettings({ design: { boost: { showIn: 'own' } } });
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓3', nth: 3, count: 1 } });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.strictEqual(out.find((m) => m.module === 'boost').data.kind, '3번째 부스트');
+});
+
+test('자동 채팅: "스트리머" 배지 채팅으로 본인 닉네임을 알아내 본인 입장에는 인사하지 않는다', async (t) => {
+  const { db, studio } = await setup();
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 3_000_000 });
+  const sent = [];
+  studio.autoChat.sender = async (text) => { sent.push(text); return { ok: true }; };
+  studio.status.broadcast = 'connected';
+  studio.status.zepetoWindow = true;
+  studio.saveSetting('collector', { ...studio.settings.collector, lastStreamer: '⌬ 통신함 𝓥₊·' }); // 방송 제목의 이름은 채팅 닉네임과 다르다
+  studio.patchSettings({ autoChat: { enabled: true } });
+  studio.engine.ingest({ eventType: 'CHAT_MESSAGE', source: 'zepeto-web', payload: { nickname: '통신함 V·', message: '안녕하세요😊', isStreamer: true } });
+  t.mock.timers.tick(0); await flush();
+  assert.strictEqual(studio.myNickname(), '통신함 V·');
+  studio.engine.ingest({ eventType: 'VIEWER_JOIN', source: 'zepeto-web', payload: { nickname: '통신함 V·' } });
+  studio.engine.ingest({ eventType: 'VIEWER_JOIN', source: 'zepeto-web', payload: { nickname: '루나토끼' } });
+  t.mock.timers.tick(5000); await flush(); await flush();
+  assert.deepStrictEqual(sent, ['루나토끼님 어서오세요! 반가워요 😊']);
+  studio.patchSettings({ autoChat: { enabled: false } });
+  db.close();
+});

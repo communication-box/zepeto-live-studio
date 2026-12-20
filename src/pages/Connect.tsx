@@ -58,6 +58,14 @@ export default function Connect() {
   const settings = useStore((s) => s.settings);
   const [legacy, setLegacy] = useState(false);
   const [cast, setCast] = useState('');
+  // 복사해 둔 방송 공유 링크 (프로그램 창으로 돌아올 때마다 확인)
+  const [copied, setCopied] = useState('');
+  useEffect(() => {
+    const check = () => call('zepeto:clipboardLink').then((l) => setCopied(l || '')).catch(() => {});
+    check();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, []);
   const c = settings.collector;
   const ev = st.eventsCollecting || {};
 
@@ -83,11 +91,12 @@ export default function Connect() {
           <ol className="steps">{steps.map(([l, ok]) => <li key={l} className={ok ? 'done' : ''}>{l}</li>)}</ol>
           {st.liveDetected && <p className="okbox small">연결된 방송: <b>{st.pageTitle || st.castId}</b></p>}
           <p className="muted small">창을 최소화하거나 다른 창을 봐도 수집은 계속됩니다. 창을 닫으면 연결이 끝나고 방송 기록이 저장됩니다.</p>
-          <details className="small">
-            <summary className="muted">목록에서 내 방송을 찾기 어려울 때</summary>
-            <p className="muted">제페토 앱에서 방송 공유 링크를 복사해 붙여넣으면 그 방송이 바로 열립니다.</p>
-            <span className="inline grow"><input value={cast} placeholder="https://web.zepeto.me/ko/live/12345678 또는 방송 번호" onChange={(e) => setCast(e.target.value)} /><button onClick={() => safe(call('zepeto:openCast', cast))}>열기</button></span>
-          </details>
+          <div className="small" style={{ marginTop: 8 }}>
+            <b>방송 링크로 열기</b>
+            <p className="muted">제페토 창에서 로그인한 상태(자동 채팅 사용)에서는 제페토 목록에 내 방송이 나오지 않습니다. 제페토 앱에서 방송 <b>공유 → 링크 복사</b>를 한 뒤 붙여넣으세요.</p>
+            {copied && <p className="okbox small inline grow">복사한 방송 링크: <code>{copied}</code><button className="primary" onClick={() => safe(call('zepeto:openCast', copied))}>이 링크로 열기</button></p>}
+            <span className="inline grow"><input value={cast} placeholder="https://z3p.me/... 또는 https://web.zepeto.me/ko/live/12345678" onChange={(e) => setCast(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && cast.trim()) safe(call('zepeto:openCast', cast)); }} /><button onClick={() => safe(call('zepeto:openCast', cast))} disabled={!cast.trim()}>열기</button></span>
+          </div>
         </Card>
         <Card title="수집 상태">
           <ul className="status-list">

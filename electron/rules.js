@@ -16,6 +16,7 @@ const SELECTOR_FIELDS = {
 const ZEPETO_WEB_FIELDS = [
   'livePath', 'rowItem', 'rowIndexAttr', 'chatRow', 'chatNickname', 'chatMessage', 'chatBadge', 'chatLevel', 'managerBadgeText',
   'profileImage', 'userIdFromImage', 'systemRow', 'systemText', 'giftIcon', 'giftPattern', 'boostPattern', 'followPattern', 'joinPattern', 'enterMessage',
+  'chatInput', 'chatSend', 'streamerBadgeText', // 자동 채팅: 채팅 입력창, 전송 버튼 (비워 두면 입력창 안내 문구로 찾음)
 ];
 
 function cmpVersion(a, b) {
