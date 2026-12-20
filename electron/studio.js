@@ -1,6 +1,10 @@
 // 프로그램 핵심 로직 (Electron과 분리되어 있어 단독 테스트 가능)
 const { EventEmitter } = require('events');
 const { EventEngine } = require('./engine');
+const { AutoChat } = require('./autochat');
+
+// "부스트" 또는 "2번째 부스트"
+const boostKind = (p) => (Number(p.nth) > 1 ? `${Number(p.nth)}번째 부스트` : '부스트');
 const { DEFAULT_SETTINGS, THEMES, themeDesign, MODULES, toVerticalLayout, isVerticalLayout, VIP_FX } = require('./defaults');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -44,7 +48,14 @@ class Studio extends EventEmitter {
       overlayClients: 0,
       lastError: '',
       lastChatAt: 0,
+      autoChat: { checked: false, loggedIn: null, inputFound: null, reason: '', paused: '' }, // 자동 채팅 전송 상태
     };
+    this.autoChat = new AutoChat({
+      settings: () => this.settings.autoChat,
+      myNickname: () => this.myNickname(),
+      canSend: () => this.status.broadcast === 'connected' && this.status.zepetoWindow,
+    });
+    this.autoChat.on('paused', (reason) => { this.status.autoChat = { ...this.status.autoChat, paused: reason }; this.emit('status'); });
     this.installHandlers();
   }
 
@@ -126,6 +137,10 @@ class Studio extends EventEmitter {
   saveSetting(key, value) {
     this.settings[key] = value;
     this.db.run('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', [key, JSON.stringify(value)]);
+    if (key === 'autoChat' && this.autoChat) {
+      if (!value.enabled) this.autoChat.reset();
+      else this.autoChat.resume(); // 다시 켜거나 설정을 고치면 멈췄던 자동 채팅을 다시 시도한다
+    }
     this.emit('state');
   }
 
@@ -343,6 +358,20 @@ class Studio extends EventEmitter {
     return { sessions, history: this.roleHistory(key) };
   }
 
+  // 스트리머 본인 닉네임: 직접 지정한 값 > 연결한 방송의 스트리머 이름
+  // 채팅 닉네임은 방송 제목의 이름과 다를 수 있다 (예: 제목 "⌬ 통신함 𝓥₊·", 채팅 "통신함 V·").
+  // 그래서 "스트리머" 배지가 붙은 채팅에서 알아낸 닉네임을 방송 제목의 이름보다 먼저 쓴다.
+  myNickname() {
+    return String(this.settings.autoChat?.myNickname || this.settings.collector?.streamerNick || this.settings.collector?.lastStreamer || '').trim();
+  }
+
+  isMe(payload) {
+    if (!payload) return false;
+    if (payload.isStreamer) return true;
+    const me = this.myNickname();
+    return Boolean(me) && payload.nickname === me;
+  }
+
   // ---------- 디자인 우선순위 ----------
   resolveStyle(viewer) {
     const d = this.settings.design;
@@ -388,6 +417,7 @@ class Studio extends EventEmitter {
   }
 
   endSession() {
+    this.autoChat?.reset();
     if (!this.sessionId) return;
     this.db.run('UPDATE sessions SET ended_at=? WHERE id=?', [Date.now(), this.sessionId]);
     this.sessionId = null;
@@ -548,13 +578,18 @@ class Studio extends EventEmitter {
       // 기본: 입장 알림과 같은 곳에 표시 (입장 알림 모듈을 끈 경우에는 부스트 전용 영역에 표시)
       if (b.showIn !== 'own' && this.moduleOn('entry')) {
         const count = p.count > 1 ? ` ×${p.count}` : '';
+        const nth = Number(p.nth) || 1;
+        const boost = nth > 1 ? `${nth}번째 부스트` : '부스트';
+        // {boost}: "부스트" 또는 "2번째 부스트". 예전 문구처럼 {boost}가 없으면 문구의 첫 "부스트"를 바꾼다
+        let tpl = b.entryText || '🚀 {nick}님이 {boost}를 보냈어요!';
+        if (!tpl.includes('{boost}') && nth > 1) tpl = tpl.replace('부스트', '{boost}');
         this.broadcast('entry', {
           id: e.eventId, nickname: p.nickname, profile: p.profile || '', role: 'boost', primary: 'boost',
-          text: (b.entryText || '🚀 {nick}님이 부스트를 보냈어요!').replace(/\{nick\}/g, p.nickname) + count, style, sound: b.sound || '',
+          text: tpl.replace(/\{nick\}/g, p.nickname).replace(/\{boost\}/g, boost).replace(/\{nth\}/g, String(nth)) + count, style, sound: b.sound || '',
         }, isTest);
         return;
       }
-      this.broadcast('boost', { id: e.eventId, nickname: p.nickname, kind: p.kind || '부스트', count: p.count || 1, image: p.itemImage || '', style }, isTest);
+      this.broadcast('boost', { id: e.eventId, nickname: p.nickname, kind: p.kind || boostKind(p), nth: Number(p.nth) || 1, count: p.count || 1, image: p.itemImage || '', style }, isTest);
     });
 
     // 7-1) 팔로우 알림 (입장 알림 영역에 표시)
@@ -570,10 +605,21 @@ class Studio extends EventEmitter {
       }, isTest);
     });
 
+    // 7-2) 자동 채팅 (입장 인사, 부스트·후원·팔로우 감사)
+    // 스트리머 본인 채팅 닉네임 기억 (자동 채팅이 본인에게 인사하지 않도록)
+    E.use('streamerNick', (ctx) => {
+      const { event: e, isTest } = ctx;
+      if (isTest || e.eventType !== 'CHAT_MESSAGE' || !e.payload.isStreamer || !e.payload.nickname) return;
+      if (this.settings.collector?.streamerNick === e.payload.nickname) return;
+      this.saveSetting('collector', { ...this.settings.collector, streamerNick: e.payload.nickname });
+    });
+    E.use('autoChat', (ctx) => this.autoChat.handle(ctx));
+
     // 8) 참여 순위
     E.use('ranking', (ctx) => {
       const { event: e, isTest } = ctx;
       if (!['CHAT_MESSAGE', 'DONATION', 'VIEWER_JOIN'].includes(e.eventType) || !e.payload.nickname) return;
+      if (!isTest && this.isMe(e.payload)) return; // 스트리머 본인은 참여 순위에서 제외
       if (e.eventType === 'CHAT_MESSAGE' && ctx.filtered) return;
       if (!isTest && !this.sessionId) return;
       const board = isTest ? this.rankTest : this.rankReal;
@@ -707,6 +753,7 @@ class Studio extends EventEmitter {
       vipDonation: { eventType: 'DONATION', payload: { nickname: vipNick, item: '왕관', count: 1, gems: 300 } },
       specialDonation: { eventType: 'DONATION', payload: { nickname: nick, item: '왕관', count: 1, gems: 500, special: true } },
       boost: { eventType: 'BOOST', payload: { nickname: nick, kind: '부스트', count: 1 } },
+      boostNth: { eventType: 'BOOST', payload: { nickname: nick, kind: '3번째 부스트', nth: 3, count: 1 } },
       follow: { eventType: 'FOLLOW', payload: { nickname: nick } },
       gemReached: { eventType: 'GEM_PROGRESS', payload: { gems: this.settings.gemGoal.target, reached: true } },
       ranking: null,

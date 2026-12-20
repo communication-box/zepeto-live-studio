@@ -179,7 +179,7 @@ export function BoostPage() {
           <Row label="부스트 알림"><span className="inline">{([['entry', '입장 알림과 같은 곳'], ['own', '부스트 전용 영역']] as [string, string][]).map(([v, l]) => (
             <button key={v} type="button" className={(d.boost.showIn || 'entry') === v ? 'active' : ''} onClick={() => setDesign({ boost: { showIn: v } })}>{l}</button>
           ))}</span></Row>
-          {(d.boost.showIn || 'entry') === 'entry' && <Row label="알림 문구" hint="{nick}은 닉네임으로 바뀝니다"><Text value={d.boost.entryText ?? ''} onChange={(v) => setDesign({ boost: { entryText: v } })} /></Row>}
+          {(d.boost.showIn || 'entry') === 'entry' && <Row label="알림 문구" hint="{nick}은 닉네임, {boost}는 &quot;부스트&quot; 또는 &quot;2번째 부스트&quot;로 바뀝니다"><Text value={d.boost.entryText ?? ''} onChange={(v) => setDesign({ boost: { entryText: v } })} /></Row>}
           <p className="muted small">{(d.boost.showIn || 'entry') === 'entry' ? '입장·팔로우 알림 줄에 함께 표시됩니다. 색과 모양은 입장 알림 설정을 따릅니다. (입장 알림 모듈을 끄면 부스트 전용 영역에 표시)' : '오버레이 편집기의 "부스트 알림" 상자 위치에 따로 표시됩니다.'}</p>
         </Card>
         <Card title="부스트 연출">
@@ -188,7 +188,7 @@ export function BoostPage() {
         </Card>
         {d.boost.showIn === 'own' && <AlertLook mod="boost" />}
         {d.boost.showIn === 'own' && <ModuleColors id="boost" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />}
-        <Card title="미리보기"><Preview path={d.boost.showIn === 'own' ? 'boost' : 'entry'} height={220} /><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button></Card>
+        <Card title="미리보기"><Preview path={d.boost.showIn === 'own' ? 'boost' : 'entry'} height={220} /><div className="inline"><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button><button onClick={() => safe(call('test:run', 'boostNth'))}>테스트 3번째 부스트</button></div></Card>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ const { Studio } = require('./studio');
 const { LocalServer } = require('./server');
 const { RulesManager } = require('./rules');
 const { setupUpdater } = require('./updater');
+const zepetoChat = require('./zepeto-chat');
 const { MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout, VIP_FX } = require('./defaults');
 
 const EXTENSION_PROTOCOL = 1; // 확장 프로그램과의 통신 규약 버전
@@ -159,8 +160,13 @@ function detach() {
 }
 
 // ---------- 프로그램 안의 제페토 라이브 창 ----------
-// 확장 프로그램 없이, 프로그램이 직접 연 창에서 채팅·후원·부스트·팔로우를 읽는다. 로그인은 필요 없다.
+// 확장 프로그램 없이, 프로그램이 직접 연 창에서 채팅·후원·부스트·팔로우를 읽는다.
+// 읽기에는 로그인이 필요 없고, 자동 채팅을 쓸 때만 이 창에서 스트리머 계정으로 로그인한다.
 let zw = null;
+// 제페토 창 크기 (화면 안쪽 기준). 폭 1200 이상이어야 채팅 입력창이 있는 넓은 화면이 나온다 (2026-12 실측). 1366×768 노트북 화면에도 들어가는 크기.
+const ZW_SIZE = { width: 1240, height: 680 };
+// 제페토 로그인에 쓰이는 외부 로그인 화면 (이 창 안에서 열어야 로그인이 이어진다)
+const AUTH_HOST = /^https:\/\/(accounts\.google\.com|appleid\.apple\.com|(kauth|accounts)\.kakao\.com|nid\.naver\.com|access\.line\.me|(www|m)\.facebook\.com|(api\.)?(twitter|x)\.com)\//;
 let zwFirstEventTimer = null;
 // 제페토 웹 채팅은 오래 켜 두면 갱신이 멈추는 경우가 있어(2026-12-18 확인), 일정 시간 새 줄이 없으면 창을 새로고침한다
 const ZW_STALL_MS = 3 * 60 * 1000;
@@ -181,7 +187,10 @@ function openZepetoWindow() {
   }
   const start = currentRules().liveStartUrl || studio.settings.collector.liveUrl || 'https://web.zepeto.me/ko/live';
   zw = new BrowserWindow({
-    width: 1100, height: 820, minWidth: 420, minHeight: 500,
+    // 크기 고정: 제페토 웹은 페이지를 열 때 폭이 1200px보다 좁으면 채팅 입력창이 없는 좁은 화면으로 바뀐다.
+    // 창을 줄이거나 확대(Ctrl +)하면 자동 채팅이 입력창을 못 찾으므로 크기와 배율을 바꾸지 못하게 한다.
+    width: ZW_SIZE.width, height: ZW_SIZE.height, useContentSize: true,
+    resizable: false, maximizable: false, fullscreenable: false,
     title: '제페토 라이브 - Ctrl+S Live Supporter',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
@@ -194,12 +203,14 @@ function openZepetoWindow() {
   });
   // 제페토 사이트 밖으로 나가는 링크는 기본 브라우저로 연다
   zw.webContents.setWindowOpenHandler(({ url }) => {
+    // 로그인 창(구글·애플·카카오 등)은 같은 저장 공간을 쓰는 작은 창으로 연다
+    if (AUTH_HOST.test(url)) return { action: 'allow', overrideBrowserWindowOptions: { parent: zw, width: 520, height: 720, autoHideMenuBar: true, title: '제페토 로그인' } };
     if (/^https:\/\/([\w-]+\.)*zepeto\.me\//.test(url)) { zw.loadURL(url).catch(() => {}); return { action: 'deny' }; }
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   zw.webContents.on('will-navigate', (e, url) => {
-    if (!/^https:\/\/([\w-]+\.)*zepeto\.me\//.test(url) && !/^https:\/\/([\w-]+\.)*(naver|zepeto)\.(com|io|me)\//.test(url)) { e.preventDefault(); shell.openExternal(url); }
+    if (!/^https:\/\/([\w-]+\.)*zepeto\.me\//.test(url) && !/^https:\/\/([\w-]+\.)*(naver|zepeto)\.(com|io|me)\//.test(url) && !/^https:\/\/z3p\.me\//.test(url) && !AUTH_HOST.test(url)) { e.preventDefault(); shell.openExternal(url); }
   });
   zw.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
     if (!isMain || code === -3) return;
@@ -223,9 +234,16 @@ function openZepetoWindow() {
     }
     pushStatus();
   });
+  // 페이지 확대·축소 막기 (Ctrl +/-/0, Ctrl+휠, 터치패드 확대). 확대하면 페이지 폭이 좁아져 입력창이 사라진다.
+  zw.webContents.on('before-input-event', (e, input) => {
+    if ((input.control || input.meta) && ['+', '=', '-', '_', '0'].includes(input.key)) e.preventDefault();
+  });
+  zw.webContents.on('zoom-changed', () => zw.webContents.setZoomLevel(0));
+  zw.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   // 일반 Chrome과 같은 브라우저 정보로 접속 (프로그램 이름은 붙이지 않음)
   zw.webContents.setUserAgent(zw.webContents.getUserAgent().replace(/\s(zepeto-live-studio|Electron)\/\S+/gi, ''));
   zw.webContents.on('did-finish-load', () => {
+    zw.webContents.setZoomLevel(0); // 예전 버전에서 확대해 둔 배율이 남아 있을 수 있다
     if (/제페토 페이지를 열지 못했습니다|비정상 종료/.test(studio.status.lastError)) { studio.status.lastError = ''; pushStatus(); }
   });
   zw.loadURL(start).catch(() => {});
@@ -233,6 +251,51 @@ function openZepetoWindow() {
   studio.status.lastError = '';
   pushStatus();
   return { ok: true };
+}
+
+// 방송 링크·번호 → 열 주소.
+// 로그인한 계정으로는 제페토 목록에 내 방송이 나오지 않으므로, 앱의 공유 링크(https://z3p.me/XXXX)도 받는다.
+function castUrl(input) {
+  const s = String(input || '').trim();
+  const short = s.match(/(?:https?:\/\/)?z3p\.me\/([A-Za-z0-9_-]{3,32})/i);
+  if (short) return `https://z3p.me/${short[1]}`; // 제페토가 /ko/live/번호로 넘겨준다
+  const m = s.match(/(?:live\/)?(\d{5,})/);
+  return m ? `https://web.zepeto.me/ko/live/${m[1]}` : '';
+}
+
+// ---------- 자동 채팅 (스트리머 계정으로 제페토 채팅 보내기) ----------
+function setAutoChatStatus(patch) {
+  studio.status.autoChat = { ...studio.status.autoChat, ...patch };
+  pushStatus();
+}
+
+async function sendZepetoChat(text) {
+  if (!zw || zw.isDestroyed()) return { ok: false, reason: '제페토 창이 열려 있지 않습니다', fatal: true };
+  try {
+    const r = await zepetoChat.sendChat(zw.webContents, zepetoRules(), text);
+    if (r.ok) setAutoChatStatus({ checked: true, loggedIn: true, inputFound: true, reason: '' });
+    else if (r.fatal) setAutoChatStatus({ checked: true, loggedIn: /로그인/.test(r.reason) ? false : studio.status.autoChat.loggedIn, inputFound: /입력창/.test(r.reason) ? false : studio.status.autoChat.inputFound, reason: r.reason });
+    return r;
+  } catch (e) {
+    return { ok: false, reason: `채팅을 보내지 못했습니다 (${e.message})` };
+  }
+}
+
+async function checkAutoChat() {
+  if (!zw || zw.isDestroyed()) {
+    setAutoChatStatus({ checked: true, loggedIn: null, inputFound: null, reason: '제페토 창이 열려 있지 않습니다. 방송 연결에서 제페토 창을 여세요.' });
+    return studio.status.autoChat;
+  }
+  const p = await zepetoChat.probe(zw.webContents, zepetoRules()).catch((e) => ({ error: e.message }));
+  let reason = '';
+  if (p.error) reason = `확인하지 못했습니다 (${p.error})`;
+  else if (!studio.status.liveDetected) reason = '제페토 창에서 내 방송 화면을 열어 주세요.';
+  else if (p.loggedIn === false) reason = '제페토에 로그인되어 있지 않습니다. 제페토 창에서 스트리머 계정으로 로그인하세요.';
+  else if (!p.inputFound) reason = '채팅 입력창을 찾지 못했습니다. 로그인 후 방송 화면을 새로고침해 보세요.';
+  else if (p.disabled) reason = '채팅 입력창이 잠겨 있습니다.';
+  setAutoChatStatus({ checked: true, loggedIn: p.loggedIn ?? null, inputFound: p.inputFound ?? null, placeholder: p.placeholder || '', reason });
+  if (!reason) studio.autoChat.resume();
+  return studio.status.autoChat;
 }
 
 function onZepetoStatus(s) {
@@ -249,7 +312,10 @@ function onZepetoStatus(s) {
     st.pageTitle = String(s.title || '').replace(/\s*-\s*ZEPETO Live\s*$/i, '').slice(0, 200);
     st.pageUrl = `https://web.zepeto.me/live/${st.castId}`;
     if (changed && studio.sessionId) studio.endSession(); // 다른 방송으로 옮긴 경우 이전 기록 종료
-    if (s.type === 'attached') { zwLastIndex = -1; zwLastChange = Date.now(); }
+    if (s.type === 'attached') {
+      zwLastIndex = -1; zwLastChange = Date.now();
+      if (studio.settings.autoChat?.enabled) setTimeout(() => checkAutoChat().catch(() => {}), 2000); // 자동 채팅을 쓸 수 있는지 미리 확인
+    }
     if (s.type === 'attached' && st.broadcast !== 'connected') {
       st.broadcast = 'verifying';
       st.chatCollecting = false;
@@ -403,6 +469,24 @@ function ipc() {
   });
 
   h('zepeto:open', () => openZepetoWindow());
+  h('autochat:check', () => checkAutoChat());
+  h('autochat:log', () => studio.autoChat.log);
+  h('autochat:send', async (text) => {
+    // 화면에서 직접 보내 보는 시험 전송 (스트리머가 입력한 문구)
+    text = String(text || '').trim().slice(0, 100);
+    if (!text) throw new Error('보낼 문구를 입력하세요');
+    const r = await sendZepetoChat(text);
+    studio.autoChat.record({ text, type: 'MANUAL', nickname: '', status: r.ok ? 'sent' : 'failed', reason: r.reason });
+    if (!r.ok) throw new Error(r.reason);
+    studio.autoChat.resume();
+    return true;
+  });
+  h('autochat:logout', async () => {
+    await session.fromPartition('persist:zepeto').clearStorageData();
+    if (zw && !zw.isDestroyed()) zw.webContents.reload();
+    setAutoChatStatus({ checked: false, loggedIn: null, inputFound: null, reason: '' });
+    return true;
+  });
   h('zepeto:close', () => { if (zw && !zw.isDestroyed()) zw.close(); return true; });
   h('zepeto:openLast', () => {
     const id = studio.settings.collector.lastCastId;
@@ -412,11 +496,16 @@ function ipc() {
     return true;
   });
   h('zepeto:openCast', (input) => {
-    const m = String(input || '').match(/(?:live\/)?(\d{5,})/);
-    if (!m) throw new Error('방송 링크나 방송 번호를 확인하세요');
+    const url = castUrl(input);
+    if (!url) throw new Error('방송 링크나 방송 번호를 확인하세요');
     openZepetoWindow();
-    zw.loadURL(`https://web.zepeto.me/ko/live/${m[1]}`).catch(() => {});
+    zw.loadURL(url).catch(() => {});
     return true;
+  });
+  // 복사해 둔 제페토 방송 링크 (방송 연결 화면에서 "복사한 링크로 열기"에 사용)
+  h('zepeto:clipboardLink', () => {
+    const text = String(clipboard.readText() || '').trim().slice(0, 300);
+    return /z3p\.me\/|zepeto\.me\/\S*live\/\d/i.test(text) ? castUrl(text) : '';
   });
   h('gifts:setValue', (name, value) => {
     const v = { ...studio.settings.giftValues };
@@ -469,6 +558,8 @@ app.whenReady().then(async () => {
   studio.engine.on('processed', (e) => send('event', studio.engine.log[0]));
   studio.engine.on('moduleError', (err) => send('moduleError', err));
   studio.engine.on('notice', (msg) => send('notice', msg));
+  studio.autoChat.sender = sendZepetoChat;
+  studio.autoChat.on('log', (item) => send('autoChat', item));
 
   ipc();
   createWindow();

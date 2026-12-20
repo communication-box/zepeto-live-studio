@@ -111,7 +111,7 @@ function themeDesign(t) {
       enabled: true, mode: 'default', defaultId: 'bluePop', density: 100, particleSize: 100, speed: 100, margin: 35, maxQueue: 3,
       effects: Object.fromEntries(VIP_FX.map((f) => [f.id, { enabled: true, duration: f.duration }])),
     },
-    boost: { showIn: 'entry', entryText: '🚀 {nick}님이 부스트를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
+    boost: { showIn: 'entry', entryText: '🚀 {nick}님이 {boost}를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },
     ranking: { title: '참여 순위', size: 5 },
   };
@@ -180,6 +180,17 @@ const DEFAULT_SETTINGS = {
     lastStreamer: '',
   },
   updates: { auto: true, channel: 'latest' },
+  // 자동 채팅: 스트리머 본인 계정으로 제페토 채팅에 인사·감사 메시지를 보낸다 (기본은 꺼짐)
+  autoChat: {
+    enabled: false,
+    minIntervalSec: 3, // 메시지 사이 최소 간격
+    maxQueue: 5, // 보내지 못하고 기다리는 메시지 최대 개수 (넘치면 입장 인사부터 건너뜀)
+    myNickname: '', // 비워 두면 연결한 방송의 스트리머 이름을 사용
+    join: { enabled: true, text: '{nick}님 어서오세요! 반가워요 😊', cooldownMin: 30, target: 'all' }, // target: all | roles(VIP·매니저만)
+    boost: { enabled: true, text: '{nick}님 {boost} 감사합니다! ⚡', mergeSec: 10 }, // {boost}: "부스트" 또는 "2번째 부스트"
+    donation: { enabled: true, text: '{nick}님 {item} 선물 감사합니다! 💝', mergeSec: 5, minGems: 0 },
+    follow: { enabled: true, text: '{nick}님 팔로우 감사합니다! 💕', cooldownMin: 60 },
+  },
 };
 
 module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT, toVerticalLayout, isVerticalLayout, VIP_FX };

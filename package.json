@@ -1,7 +1,7 @@
 {
   "name": "zepeto-live-studio",
   "productName": "Ctrl+S Live Supporter",
-  "version": "0.2.9",
+  "version": "0.3.0",
   "description": "Ctrl+S Live Supporter - 제페토 라이브 방송 지원 프로그램",
   "author": "Ctrl+S Live Supporter",
   "main": "electron/main.js",
@@ -92,7 +92,7 @@
       }
     ],
     "releaseInfo": {
-      "releaseNotes": "0.2.9: 방송에 연결하면 제페토의 현재 라이브 선물 목록(약 60개)이 [후원 관리 > 아이템별 젬 값]에 자동으로 미리 추가됩니다. 선물 그림은 그 선물을 처음 받을 때 자동으로 채워집니다. 설정의 만든 사람 표기를 정리했습니다. made by. Ctrl+S crew"
+      "releaseNotes": "0.3.0: 자동 채팅을 추가했습니다. 무음 방송이나 채팅을 치기 어려울 때 입장 인사와 부스트·후원·팔로우 감사 메시지를 스트리머 계정으로 제페토 채팅에 자동으로 보냅니다(기본은 꺼짐, [자동 채팅] 메뉴). '2번째 부스트'처럼 오는 부스트도 놓치지 않고 알림에 'N번째 부스트'로 표시합니다. 제페토 앱의 공유 링크(z3p.me)로 방송을 바로 열 수 있고, 복사해 둔 링크를 자동으로 찾아 줍니다. 채팅 입력창이 사라지지 않도록 제페토 창 크기와 배율을 고정했습니다. made by. Ctrl+S crew"
     }
   }
 }
