@@ -77,8 +77,11 @@ export function UrlBox({ path }: { path: string }) {
 
 export function Preview({ path, height = 300 }: { path: string; height?: number }) {
   const port = useStore((s) => s.settings?.port);
+  const layout = useStore((s) => s.settings?.layout);
+  // 통합 오버레이는 실제 방송 화면 비율(기본 9:16 세로)과 같은 틀로 보여준다
+  const ratio = path === 'all' && layout?.width && layout?.height ? layout.width / layout.height : 0;
   return (
-    <div className="preview" style={{ height }}>
+    <div className={`preview${ratio ? ' fit' : ''}`} style={ratio ? { height, width: Math.round(height * ratio) } : { height }}>
       <iframe title="preview" src={`http://127.0.0.1:${port}/overlay/${path}?preview=1`} />
     </div>
   );

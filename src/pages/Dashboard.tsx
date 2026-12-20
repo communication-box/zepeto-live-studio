@@ -64,7 +64,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <TestPanel />
       </div>
       <div className="col">
-        <Card title="통합 오버레이 미리보기"><Preview path="all" height={280} /></Card>
+        <Card title="통합 오버레이 미리보기"><Preview path="all" height={480} /></Card>
         <Card title="실시간 이벤트 로그">
           <div className="log">
             {log.length === 0 && <p className="muted">아직 이벤트가 없습니다.</p>}

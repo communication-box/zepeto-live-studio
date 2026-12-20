@@ -5,7 +5,7 @@ import { Row, Color, Num, Select, Text, Toggle, AssetPick, UrlBox } from '../ui'
 type El = any;
 const uid = () => 'e' + Math.random().toString(36).slice(2, 9);
 const MOD_COLOR: Record<string, string> = { chat: '#ff5fa2', donation: '#ffb300', gemGoal: '#00bfa5', entry: '#7c4dff', boost: '#40c4ff', ranking: '#ff7043', vip: '#ffd740', manager: '#536dfe' };
-const RES: [string, string][] = [['1920x1080', '1920 × 1080'], ['1080x1920', '1080 × 1920 (세로)'], ['1280x720', '1280 × 720'], ['custom', '사용자 지정']];
+const RES: [string, string][] = [['1080x1920', '1080 × 1920 (제페토 9:16)'], ['720x1280', '720 × 1280 (9:16)'], ['1920x1080', '1920 × 1080 (가로)'], ['1280x720', '1280 × 720 (가로)'], ['custom', '사용자 지정']];
 
 export default function Editor() {
   const saved = useStore((s) => s.settings.layout);
@@ -31,8 +31,10 @@ export default function Editor() {
   useEffect(() => {
     const fit = () => { if (wrapRef.current) setScale(Math.min((wrapRef.current.clientWidth - 20) / layout.width, (wrapRef.current.clientHeight - 20) / layout.height)); };
     fit();
+    const ro = new ResizeObserver(fit);
+    if (wrapRef.current) ro.observe(wrapRef.current);
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
   }, [layout.width, layout.height]);
 
   const els: El[] = layout.elements;
@@ -145,6 +147,22 @@ export default function Editor() {
     window.addEventListener('mouseup', mu);
   };
 
+  // 제페토 라이브 9:16 세로 기본 배치로 바꾸기: 모듈은 세로 기본 위치로, 직접 추가한 요소는 화면 안으로 비율 이동
+  const toVertical = () => {
+    const V = init.verticalLayout;
+    if (!V || !window.confirm('모듈을 제페토 라이브 세로(1080×1920) 기본 위치로 다시 배치할까요?\n직접 추가한 텍스트·이미지는 화면 안으로 옮겨집니다. 실행 취소로 되돌릴 수 있습니다.')) return;
+    const pos: Record<string, any> = Object.fromEntries(V.elements.map((e: El) => [e.module, e]));
+    const sx = V.width / layout.width, sy = V.height / layout.height;
+    const elements = els.map((e) => {
+      if (e.type === 'module' && pos[e.module]) { const p = pos[e.module]; return { ...e, x: p.x, y: p.y, w: p.w, h: p.h, rotation: 0 }; }
+      const w = Math.min(e.w, V.width), h = Math.min(e.h, V.height);
+      return { ...e, w, h, x: Math.max(0, Math.min(Math.round(e.x * sx), V.width - w)), y: Math.max(0, Math.min(Math.round(e.y * sy), V.height - h)) };
+    });
+    for (const p of V.elements) if (!elements.some((e) => e.type === 'module' && e.module === p.module)) elements.push({ ...p, id: uid() });
+    commit({ ...layout, width: V.width, height: V.height, elements });
+  };
+  const isVertical = layout.width === 1080 && layout.height === 1920;
+
   const resVal = RES.some(([v]) => v === `${layout.width}x${layout.height}`) ? `${layout.width}x${layout.height}` : 'custom';
   const usedModules = new Set(els.filter((e) => e.type === 'module').map((e) => e.module));
 
@@ -183,6 +201,7 @@ export default function Editor() {
         <div className="ed-toolbar">
           <Select value={resVal} onChange={(v) => { if (v !== 'custom') { const [w, h] = v.split('x').map(Number); commit({ ...layout, width: w, height: h }); } }} options={RES} />
           <span className="inline small-inputs"><input type="number" value={layout.width} onChange={(e) => commit({ ...layout, width: Math.max(100, Number(e.target.value)) })} />×<input type="number" value={layout.height} onChange={(e) => commit({ ...layout, height: Math.max(100, Number(e.target.value)) })} /></span>
+          <button className={isVertical ? '' : 'primary'} onClick={toVertical} title="제페토 라이브 9:16 세로 화면에 맞게 모듈을 다시 배치합니다">9:16 세로 기본 배치</button>
           <button onClick={undo} title="Ctrl+Z">실행 취소</button><button onClick={redo} title="Ctrl+Y">다시 실행</button>
           <button onClick={copy}>복사</button><button onClick={paste}>붙여넣기</button><button onClick={remove}>삭제</button>
           <button onClick={group} disabled={sel.length < 2}>그룹</button><button onClick={ungroup} disabled={!sel.some((e) => e.group)}>그룹 해제</button>

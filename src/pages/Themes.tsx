@@ -34,7 +34,7 @@ export default function Themes() {
           <Row label="패널 배경"><Color value={d.colors.panel} onChange={(v) => setDesign({ colors: { panel: v }, themeId: 'custom' })} /></Row>
           <Row label="테두리"><Color value={d.colors.border} onChange={(v) => setDesign({ colors: { border: v }, themeId: 'custom' })} /></Row>
         </Card>
-        <Card title="미리보기"><Preview path="all" height={260} /></Card>
+        <Card title="미리보기"><Preview path="all" height={420} /></Card>
       </div>
       <Card title="테마 저장 및 공유 (.zls-theme)">
         <p className="muted">현재 디자인, 레이아웃, VIP·매니저 배지와 연출, 사용 중인 이미지·GIF·효과음을 하나의 파일로 저장합니다. 가져올 때 파일 형식을 검사합니다.</p>

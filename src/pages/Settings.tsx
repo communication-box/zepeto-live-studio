@@ -40,7 +40,7 @@ export default function Settings() {
           <ol className="howto small">
             <li>OBS의 소스 목록에서 <b>+ → 브라우저</b> 추가</li>
             <li>각 모듈 화면 위쪽의 URL을 복사해 붙여넣기 (통합 오버레이: /overlay/all)</li>
-            <li>너비·높이를 방송 해상도와 같게 설정 (예: 1920×1080)</li>
+            <li>너비·높이를 방송 해상도와 같게 설정 (제페토 라이브 세로: 1080×1920)</li>
             <li>배경은 자동으로 투명하게 표시됩니다. 효과음을 쓰려면 "OBS를 통해 오디오 제어"를 켜세요.</li>
           </ol>
           <p className="muted small">포트를 바꾸면 Chrome 확장 프로그램 팝업에서도 같은 포트로 바꿔야 합니다.</p>

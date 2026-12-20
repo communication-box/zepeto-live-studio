@@ -138,6 +138,7 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .asset { display: flex; gap: 6px; align-items: center; flex: 1; } .asset select { flex: 1; } .asset img { height: 30px; border-radius: 6px; background: repeating-conic-gradient(#D5DCEB 0 25%, #F1F4FA 0 50%) 0 0/10px 10px; border: 1px solid var(--line); }
 .urlbox { display: flex; gap: 6px; align-items: center; }
 .preview { border-radius: 10px; overflow: hidden; background: repeating-conic-gradient(#8E98B2 0 25%, #838DA8 0 50%) 0 0/20px 20px; border: 1px solid var(--line); margin-bottom: 8px; }
+.preview.fit { margin-left: auto; margin-right: auto; max-width: 100%; }
 .preview iframe { width: 100%; height: 100%; border: 0; background: transparent; }
 .btn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .btn-grid.two { grid-template-columns: 1fr 1fr; } .btn-grid.three { grid-template-columns: 1fr 1fr 1fr; margin-bottom: 8px; }
@@ -197,10 +198,10 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .ed-right .num { min-width: 0; } .ed-right .num input[type=range] { min-width: 0; } .ed-right .num input[type=number] { width: 56px; padding: 6px; flex: none; } .ed-right .ctl > input { width: 100%; }
 .ed-left h4:first-child, .ed-right h4:first-child { margin-top: 0; }
 .ed-right .row { flex-wrap: wrap; } .ed-right .row .lbl { width: 70px; }
-.ed-center { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ed-center { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
 .ed-toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .small-inputs input { width: 70px; }
-.ed-canvas-wrap { flex: 1; background: var(--c-card); border: 1px solid var(--line); border-radius: var(--radius-card); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: var(--shadow-card); }
+.ed-canvas-wrap { flex: 1; min-height: 0; background: var(--c-card); border: 1px solid var(--line); border-radius: var(--radius-card); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: var(--shadow-card); }
 .ed-canvas { background: repeating-conic-gradient(#8E98B2 0 25%, #838DA8 0 50%) 0 0/24px 24px; position: relative; box-shadow: 0 0 0 1px var(--c-light); overflow: hidden; }
 .ed-el { position: absolute; cursor: move; outline: 1px dashed rgba(255,255,255,.35); }
 .ed-el.sel { outline: 3px solid var(--c-deep); z-index: 5; }

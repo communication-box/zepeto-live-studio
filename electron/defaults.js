@@ -83,6 +83,21 @@ function themeDesign(t) {
   };
 }
 
+// 제페토 라이브는 9:16 세로 방송이므로 기본 오버레이도 1080×1920 세로 배치
+const mod = (id, module, x, y, w, h) => ({ id, type: 'module', module, x, y, w, h, rotation: 0, opacity: 1, locked: false, hidden: false });
+const VERTICAL_LAYOUT = {
+  width: 1080,
+  height: 1920,
+  elements: [
+    mod('m-chat', 'chat', 40, 1140, 700, 700),
+    mod('m-gem', 'gemGoal', 140, 60, 800, 110),
+    mod('m-don', 'donation', 90, 700, 900, 380),
+    mod('m-entry', 'entry', 40, 210, 640, 240),
+    mod('m-boost', 'boost', 40, 470, 640, 180),
+    mod('m-rank', 'ranking', 700, 210, 340, 440),
+  ],
+};
+
 const DEFAULT_SETTINGS = {
   port: 17890,
   testMode: false,
@@ -94,18 +109,7 @@ const DEFAULT_SETTINGS = {
   gemGoal: { target: 1000, current: 0, autoAccumulate: true },
   giftValues: {}, // 아이템 이름 → 젬 값 (제페토 웹 화면에는 젬 수량이 표시되지 않으므로 직접 지정)
   knownGifts: [], // 실제 방송에서 확인된 선물 아이템 [{ name, image, firstSeen }]
-  layout: {
-    width: 1920,
-    height: 1080,
-    elements: [
-      { id: 'm-chat', type: 'module', module: 'chat', x: 40, y: 380, w: 520, h: 660, rotation: 0, opacity: 1, locked: false, hidden: false },
-      { id: 'm-gem', type: 'module', module: 'gemGoal', x: 660, y: 30, w: 600, h: 110, rotation: 0, opacity: 1, locked: false, hidden: false },
-      { id: 'm-don', type: 'module', module: 'donation', x: 560, y: 260, w: 800, h: 360, rotation: 0, opacity: 1, locked: false, hidden: false },
-      { id: 'm-entry', type: 'module', module: 'entry', x: 1440, y: 40, w: 440, h: 300, rotation: 0, opacity: 1, locked: false, hidden: false },
-      { id: 'm-boost', type: 'module', module: 'boost', x: 1440, y: 360, w: 440, h: 200, rotation: 0, opacity: 1, locked: false, hidden: false },
-      { id: 'm-rank', type: 'module', module: 'ranking', x: 1480, y: 620, w: 400, h: 420, rotation: 0, opacity: 1, locked: false, hidden: false },
-    ],
-  },
+  layout: VERTICAL_LAYOUT,
   collector: {
     rulesUrl: 'https://raw.githubusercontent.com/communication-box/zepeto-live-studio/main/rules/default-rules.json', // 원격 수집 규칙 주소
     liveUrl: 'https://web.zepeto.me/ko/live',
@@ -115,4 +119,4 @@ const DEFAULT_SETTINGS = {
   updates: { auto: true, channel: 'latest' },
 };
 
-module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS };
+module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT };
