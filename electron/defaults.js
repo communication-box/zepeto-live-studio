@@ -72,6 +72,7 @@ function themeDesign(t) {
       animIn: 'slide', // slide | fade | pop | none
       animOut: 'fade',
       showProfile: true,
+      badgePos: 'above', // above: VIP·매니저 배지를 말풍선 위에 작게 | inline: 닉네임 앞
     },
     roles: {
       vip: { badge: 'VIP', color: t.vip, nickColor: t.vip, border: t.vip, effect: 'sparkle', welcome: 'VIP {nick}님이 입장하셨습니다!', sound: '' },

@@ -118,9 +118,12 @@
       event(d, test) {
         const c = state.design.chat;
         const el = document.createElement('div');
-        el.className = `msg style-${esc(c.style)} ${c.shadow ? 'shadow' : ''} ${d.highlight ? 'hl' : ''} in-${esc(c.animIn)}`;
+        // 배지 위치: 말풍선 위에 작게(기본) 또는 닉네임 앞
+        const top = c.badgePos !== 'inline' && (d.style?.badges || []).length > 0;
+        el.className = `msg style-${esc(c.style)} ${c.shadow ? 'shadow' : ''} ${d.highlight ? 'hl' : ''} ${top ? 'has-top' : ''} in-${esc(c.animIn)}`;
         el.setAttribute('style', styleVars(d.style));
-        el.innerHTML = `${c.showProfile ? profileImg(d.profile) : ''}<div class="body ${fxClass(d.style)}">${badgesHtml(d.style)}${d.style?.icon ? `<span class="icon">${esc(d.style.icon)}</span>` : ''}<span class="nick">${esc(d.nickname)}</span><span class="txt">${esc(d.message)}</span>${testTag(test)}</div>`;
+        const body = `<div class="body ${fxClass(d.style)}">${top ? '' : badgesHtml(d.style)}${d.style?.icon ? `<span class="icon">${esc(d.style.icon)}</span>` : ''}<span class="nick">${esc(d.nickname)}</span><span class="txt">${esc(d.message)}</span>${testTag(test)}</div>`;
+        el.innerHTML = `${c.showProfile ? profileImg(d.profile) : ''}${top ? `<div class="bwrap"><div class="badges-top">${badgesHtml(d.style)}</div>${body}</div>` : body}`;
         box.appendChild(el);
         while (box.children.length > c.maxMessages) box.firstChild.remove();
         if (c.holdSeconds > 0) setTimeout(() => { el.className += ` out-${esc(c.animOut)}`; setTimeout(() => el.remove(), 450); }, c.holdSeconds * 1000);
