@@ -11,11 +11,13 @@ import Stats from './pages/Stats';
 import Settings from './pages/Settings';
 import VipFxPage from './pages/VipFx';
 
-const MENU: [string, string, string][] = [
-  ['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['vipfx', 'VIP 후원 효과', '✦'],
-  ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛'],
-  ['vip', 'VIP 관리', '★'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺'], ['editor', '오버레이 편집기', '▣'],
-  ['themes', '테마 관리', '◐'], ['stats', '방송 통계', '▤'], ['settings', '설정', '⚙'],
+// 메뉴는 하는 일별로 묶는다
+const MENU_GROUPS: [string, [string, string, string][]][] = [
+  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['stats', '방송 통계', '▤']]],
+  ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛']]],
+  ['시청자 · VIP', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]],
+  ['꾸미기', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
+  ['프로그램', [['settings', '설정', '⚙']]],
 ];
 
 function StatusDot({ ok, label }: { ok: boolean | null; label: string }) {
@@ -67,8 +69,13 @@ export default function App() {
       <aside>
         <div className="brand"><img src="./icon.png" alt="" /><div><b>Ctrl+S</b><span>LIVE SUPPORTER</span></div></div>
         <nav>
-          {MENU.map(([id, label, ic]) => (
-            <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}</button>
+          {MENU_GROUPS.map(([group, items]) => (
+            <div key={group} className="navgroup">
+              <div className="navlabel">{group}</div>
+              {items.map(([id, label, ic]) => (
+                <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}</button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="ver">v{init.version}<span className="credit">made by. Ctrl+S crew</span></div>

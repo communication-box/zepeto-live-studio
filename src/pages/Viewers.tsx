@@ -143,6 +143,17 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
     if (fixedRole) await setRole(fixedRole, true, [v.key]); else load();
   };
 
+  // VIP별 후원 효과 (VIP만 해당, 시청자 개별 디자인 custom.vipFx에 저장)
+  const init = useStore((s) => s.init);
+  const fxOptions: [string, string][] = [['', '설정 따름 (기본·랜덤)'], ...(init.vipFx || []).map((f: any) => [f.id, f.name] as [string, string])];
+  const customOf = (v: any) => { try { return JSON.parse(v.custom || '{}'); } catch { return {}; } };
+  const vipFxOf = (v: any) => customOf(v).vipFx || '';
+  const setVipFx = async (v: any, id: string) => {
+    const c = customOf(v);
+    if (id) c.vipFx = id; else delete c.vipFx;
+    await safe(call('viewers:update', v.key, { custom: c }), id ? `${v.nickname}님의 후원 효과를 정했습니다` : `${v.nickname}님은 기본 설정을 따릅니다`);
+    load();
+  };
   const title = fixedRole ? `${ROLE_LABEL[fixedRole]} 관리` : '시청자 통합 관리';
   return (
     <div className="col">
@@ -187,16 +198,17 @@ export default function Viewers({ fixedRole }: { fixedRole?: 'vip' | 'manager' }
         <table className="viewers">
           <thead><tr>
             <th><input type="checkbox" checked={list.length > 0 && sel.size === list.length} onChange={(e) => setSel(e.target.checked ? new Set(list.map((v) => v.key)) : new Set())} /></th>
-            <th></th><th>닉네임</th><th>역할</th><th>채팅</th><th>후원</th><th>후원 젬</th><th>팔로우</th><th>마지막 활동</th><th>메모</th>
+            <th></th><th>닉네임</th><th>역할</th>{fixedRole === 'vip' && !showAll && <th>VIP 후원 효과</th>}<th>채팅</th><th>후원</th><th>후원 젬</th><th>팔로우</th><th>마지막 활동</th><th>메모</th>
           </tr></thead>
           <tbody>
-            {list.length === 0 && <tr><td colSpan={10} className="muted center">{fixedRole && !showAll ? `지정된 ${ROLE_LABEL[fixedRole]}가 없습니다. 위에서 닉네임으로 추가하거나 "전체 시청자에서 선택"을 누르세요.` : '아직 수집된 시청자가 없습니다.'}</td></tr>}
+            {list.length === 0 && <tr><td colSpan={fixedRole === 'vip' && !showAll ? 11 : 10} className="muted center">{fixedRole && !showAll ? `지정된 ${ROLE_LABEL[fixedRole]}가 없습니다. 위에서 닉네임으로 추가하거나 "전체 시청자에서 선택"을 누르세요.` : '아직 수집된 시청자가 없습니다.'}</td></tr>}
             {list.map((v) => (
               <tr key={v.key} className={sel.has(v.key) ? 'sel' : ''} onDoubleClick={() => setDetail(v)}>
                 <td><input type="checkbox" checked={sel.has(v.key)} onChange={(e) => { const n = new Set(sel); e.target.checked ? n.add(v.key) : n.delete(v.key); setSel(n); }} /></td>
                 <td>{v.profile ? <img className="pf" src={v.profile} alt="" /> : <span className="pf" />}</td>
                 <td><a onClick={() => setDetail(v)}>{v.nickname}</a>{!v.user_id && <small className="muted" title="고유 식별 정보 없음"> (닉네임 기준)</small>}</td>
                 <td><span className={`role r-${roleOf(v)}`}>{ROLE_LABEL[roleOf(v)]}</span>{v.zepeto_manager ? <span className="role" title="제페토 방송 화면에 매니저로 표시된 시청자"> 공식 매니저</span> : null}{v.fan_level ? <small className="muted"> Lv.{v.fan_level}</small> : null}</td>
+                {fixedRole === 'vip' && !showAll && <td onDoubleClick={(e) => e.stopPropagation()}><Select value={vipFxOf(v)} onChange={(id) => setVipFx(v, id)} options={fxOptions} /></td>}
                 <td>{v.chat_count}</td><td>{v.donation_count}</td><td>{v.donation_amount}</td><td>{v.follow_count ? '✓' : ''}</td>
                 <td>{fmtTime(v.last_seen)}</td><td className="memo">{v.memo}</td>
               </tr>

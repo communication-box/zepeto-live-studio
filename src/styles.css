@@ -84,7 +84,9 @@ aside { width: 220px; background: var(--c-card); border-right: 1px solid var(--l
 .brand b { display: block; font-size: 15px; letter-spacing: .3px; color: var(--text); }
 .brand span { font-size: 10.5px; color: var(--c-primary); letter-spacing: 1.5px; font-weight: 800; }
 nav { flex: 1; overflow-y: auto; padding: 10px; }
-nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; background: none; border: 1px solid transparent; text-align: left; padding: 6px 10px; border-radius: 10px; margin: 2px 0; color: var(--muted); font-weight: 500; }
+nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; background: none; border: 1px solid transparent; text-align: left; padding: 6px 10px; border-radius: 10px; margin: 2px 0; color: var(--muted); font-weight: 500; }
+.navgroup + .navgroup { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--c-soft); }
+.navlabel { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .3px; padding: 2px 10px 4px; }
 nav button i { font-style: normal; width: 24px; height: 24px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--c-soft); color: var(--c-primary); font-size: 13px; }
 nav button:hover:not(:disabled) { background: var(--c-soft); border-color: transparent; color: var(--text); }
 nav button.active { background: var(--c-tint); border-color: transparent; color: var(--c-deep); font-weight: 700; }

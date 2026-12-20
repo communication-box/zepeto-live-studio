@@ -18,7 +18,7 @@ function PerVip({ list }: { list: Fx[] }) {
     load();
   };
   return (
-    <Card title={`VIP별 효과 지정 (${vips.length}명)`}>
+    <Card title={`VIP별 후원 효과 (${vips.length}명)`}>
       {vips.length === 0 ? <p className="muted small">등록된 VIP가 없습니다. VIP 관리에서 먼저 VIP를 지정하세요.</p> : (
         <table>
           <thead><tr><th>VIP</th><th>후원 시 효과</th></tr></thead>
@@ -30,7 +30,7 @@ function PerVip({ list }: { list: Fx[] }) {
           ))}</tbody>
         </table>
       )}
-      <p className="muted small">지정한 효과를 꺼 두면 그 VIP도 기본·랜덤 설정을 따릅니다.</p>
+      <p className="muted small">효과는 VIP 후원에만 나옵니다. VIP마다 다른 효과를 고를 수 있고, "설정 따름"이면 아래 재생 방식(기본 효과 또는 랜덤)을 따릅니다. 지정한 효과를 꺼 두면 그 VIP도 설정을 따릅니다. VIP 관리 목록에서도 바로 고를 수 있습니다.</p>
     </Card>
   );
 }
@@ -51,6 +51,7 @@ export default function VipFxPage() {
         <div><h2>VIP 후원 효과</h2><p className="muted">VIP 관리에 등록된 VIP가 후원했을 때만 전용 효과가 재생됩니다. 일반 시청자 후원은 기존 후원 알림 그대로입니다.</p></div>
         <div className="head-right"><span className="muted">효과 사용</span><Toggle value={c.enabled !== false} onChange={(v) => set({ enabled: v })} /></div>
       </div>
+      <PerVip list={list} />
       <div className="grid2">
         <Card title="재생 방식">
           <Row label="효과 고르기"><span className="inline">{([['default', '기본 효과'], ['random', '랜덤 (켜진 효과 중)']] as [string, string][]).map(([v, l]) => (
@@ -93,7 +94,6 @@ export default function VipFxPage() {
           })}
         </div>
       </Card>
-      <PerVip list={list} />
     </div>
   );
 }
