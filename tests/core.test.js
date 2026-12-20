@@ -174,6 +174,31 @@ test('모듈별 색상은 그 모듈에만 저장되고, 되돌리기·전체 �
   assert.deepStrictEqual(studio.settings.design.moduleThemes, {});
 });
 
+test('입장 문구에 역할 이름이 배지와 겹쳐 나오지 않는다', async () => {
+  const { dir, db, studio } = await setup();
+  assert.strictEqual(studio.settings.design.roles.vip.welcome, '{nick}님이 입장하셨습니다!');
+  // 예전 기본 문구가 저장된 사용자는 접두어가 빠지고, 직접 쓴 문구는 그대로
+  const d = JSON.parse(JSON.stringify(studio.settings.design));
+  d.roles.vip.welcome = 'VIP {nick}님이 입장하셨습니다!';
+  d.roles.manager.welcome = '든든한 {nick} 매니저 등장';
+  studio.saveSetting('design', d);
+  db.run("DELETE FROM settings WHERE key='__welcomeV2'");
+  db.close();
+  const db2 = new Database(dir);
+  await db2.open();
+  const s2 = new Studio(db2);
+  assert.strictEqual(s2.settings.design.roles.vip.welcome, '{nick}님이 입장하셨습니다!');
+  assert.strictEqual(s2.settings.design.roles.manager.welcome, '든든한 {nick} 매니저 등장');
+  // 역할 테스트 닉네임에도 역할 이름이 붙지 않는다
+  const out = [];
+  s2.on('overlay', (m) => out.push(m));
+  s2.runTest('managerJoin');
+  await new Promise((r) => setTimeout(r, 50));
+  const ev = out.find((m) => m.module === 'entry');
+  assert.match(ev.data.text, /^든든한 (든든곰|파란고래|별지기) 매니저 등장$/, '닉네임에 역할 이름이 붙지 않음');
+  db2.close();
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

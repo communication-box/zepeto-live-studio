@@ -75,8 +75,8 @@ function themeDesign(t) {
       badgePos: 'above', // above: VIP·매니저 배지를 말풍선 위에 작게 | inline: 닉네임 앞
     },
     roles: {
-      vip: { badge: 'VIP', color: t.vip, nickColor: t.vip, border: t.vip, effect: 'sparkle', welcome: 'VIP {nick}님이 입장하셨습니다!', sound: '' },
-      manager: { badge: '매니저', color: t.manager, nickColor: t.manager, border: t.manager, effect: 'none', welcome: '매니저 {nick}님이 입장하셨습니다', sound: '' },
+      vip: { badge: 'VIP', color: t.vip, nickColor: t.vip, border: t.vip, effect: 'sparkle', welcome: '{nick}님이 입장하셨습니다!', sound: '' },
+      manager: { badge: '매니저', color: t.manager, nickColor: t.manager, border: t.manager, effect: 'none', welcome: '{nick}님이 입장하셨습니다', sound: '' },
       both: { entryPriority: 'vip' }, // VIP+매니저일 때 우선 적용할 입장 연출
       zepetoManager: { show: true, badge: '공식 매니저', color: '#6b7280' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
       badgeOrder: ['manager', 'vip'],

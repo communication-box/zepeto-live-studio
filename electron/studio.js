@@ -22,6 +22,7 @@ class Studio extends EventEmitter {
     this.settings = this.loadSettings();
     this.migrateVerticalLayout();
     this.migrateBlueColors();
+    this.migrateWelcomeText();
     this.sessionId = null;
     this.rankReal = new Map();
     this.rankTest = new Map();
@@ -83,6 +84,21 @@ class Studio extends EventEmitter {
       this.saveSetting('design', d);
     }
     this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__designBlue','1')");
+  }
+
+  // 0.2.4: 배지에 이미 역할이 보이므로, 예전 기본 입장 문구의 "VIP "/"매니저 " 접두어를 뺀다 (직접 쓴 문구는 유지)
+  migrateWelcomeText() {
+    if (this.db.get("SELECT value FROM settings WHERE key='__welcomeV2'")) return;
+    if (this.db.get("SELECT value FROM settings WHERE key='design'")) {
+      const OLD = { vip: 'VIP {nick}님이 입장하셨습니다!', manager: '매니저 {nick}님이 입장하셨습니다' };
+      const d = clone(this.settings.design);
+      let changed = false;
+      for (const r of ['vip', 'manager']) {
+        if (d.roles?.[r]?.welcome === OLD[r]) { d.roles[r].welcome = DEFAULT_SETTINGS.design.roles[r].welcome; changed = true; }
+      }
+      if (changed) this.saveSetting('design', d);
+    }
+    this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__welcomeV2','1')");
   }
 
   // 한 모듈의 개별 색상을 지워 전체 테마 색으로 되돌린다
@@ -572,7 +588,10 @@ class Studio extends EventEmitter {
   // ---------- 테스트 모드 ----------
   runTest(kind) {
     const names = ['딸기우유', '별빛토끼', '구름사탕', '민트초코', '하늘고래', '복숭아젤리'];
-    const nick = names[Math.floor(Math.random() * names.length)];
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const nick = pick(names);
+    // 역할 테스트는 별도 닉네임을 써서 일반 테스트 시청자에 역할이 붙지 않게 한다 (역할은 배지로 표시되므로 이름에 붙이지 않음)
+    const vipNick = pick(['반짝별', '꿀복숭아', '솜사탕구름']), managerNick = pick(['든든곰', '파란고래', '별지기']), bothNick = pick(['왕관토끼', '은하수']);
     const lines = ['안녕하세요!', '오늘 방송 너무 좋아요', 'ㅋㅋㅋㅋ', '노래 불러주세요~', '아바타 예뻐요!!'];
     const msg = lines[Math.floor(Math.random() * lines.length)];
     const roles = {
@@ -582,13 +601,13 @@ class Studio extends EventEmitter {
     const base = { source: 'test' };
     const map = {
       chat: { eventType: 'CHAT_MESSAGE', payload: { nickname: nick, message: msg } },
-      vipChat: { eventType: 'CHAT_MESSAGE', payload: { nickname: 'VIP ' + nick, message: msg } },
-      managerChat: { eventType: 'CHAT_MESSAGE', payload: { nickname: '매니저 ' + nick, message: msg } },
-      bothChat: { eventType: 'CHAT_MESSAGE', payload: { nickname: '왕관 ' + nick, message: msg } },
+      vipChat: { eventType: 'CHAT_MESSAGE', payload: { nickname: vipNick, message: msg } },
+      managerChat: { eventType: 'CHAT_MESSAGE', payload: { nickname: managerNick, message: msg } },
+      bothChat: { eventType: 'CHAT_MESSAGE', payload: { nickname: bothNick, message: msg } },
       join: { eventType: 'VIEWER_JOIN', payload: { nickname: nick } },
-      vipJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: 'VIP ' + nick } },
-      managerJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: '매니저 ' + nick } },
-      bothJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: '왕관 ' + nick } },
+      vipJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: vipNick } },
+      managerJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: managerNick } },
+      bothJoin: { eventType: 'VIEWER_JOIN', payload: { nickname: bothNick } },
       donation: { eventType: 'DONATION', payload: { nickname: nick, item: 'ZOY 마이크', count: 1 } },
       specialDonation: { eventType: 'DONATION', payload: { nickname: nick, item: '왕관', count: 1, gems: 500, special: true } },
       boost: { eventType: 'BOOST', payload: { nickname: nick, kind: '부스트', count: 1 } },
