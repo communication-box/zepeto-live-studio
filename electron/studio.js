@@ -492,7 +492,18 @@ class Studio extends EventEmitter {
       const { event: e, isTest } = ctx;
       if (e.eventType !== 'BOOST' || !this.moduleOn('boost')) return;
       const p = e.payload;
-      this.broadcast('boost', { id: e.eventId, nickname: p.nickname, kind: p.kind || '부스트', count: p.count || 1, image: p.itemImage || '', style: this.resolveStyle(ctx.viewer) }, isTest);
+      const b = this.settings.design.boost;
+      const style = this.resolveStyle(ctx.viewer);
+      // 기본: 입장 알림과 같은 곳에 표시 (입장 알림 모듈을 끈 경우에는 부스트 전용 영역에 표시)
+      if (b.showIn !== 'own' && this.moduleOn('entry')) {
+        const count = p.count > 1 ? ` ×${p.count}` : '';
+        this.broadcast('entry', {
+          id: e.eventId, nickname: p.nickname, profile: p.profile || '', role: 'boost', primary: 'boost',
+          text: (b.entryText || '🚀 {nick}님이 부스트를 보냈어요!').replace(/\{nick\}/g, p.nickname) + count, style, sound: b.sound || '',
+        }, isTest);
+        return;
+      }
+      this.broadcast('boost', { id: e.eventId, nickname: p.nickname, kind: p.kind || '부스트', count: p.count || 1, image: p.itemImage || '', style }, isTest);
     });
 
     // 7-1) 팔로우 알림 (입장 알림 영역에 표시)

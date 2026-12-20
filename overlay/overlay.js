@@ -257,7 +257,7 @@
       box.appendChild(el);
       while (box.children.length > 6) box.firstChild.remove();
       playSound(first.sound);
-      if (first.role !== 'normal') roleBurst(el, first.style?.effect && first.style.effect !== 'none' ? first.style.effect : 'sparkle', (e.seconds || 4) * 1000, e.fxSpeed || 'slow');
+      if (['vip', 'manager', 'both'].includes(first.role)) roleBurst(el, first.style?.effect && first.style.effect !== 'none' ? first.style.effect : 'sparkle', (e.seconds || 4) * 1000, e.fxSpeed || 'slow');
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, (e.seconds || 4) * 1000);
     }
     return {
@@ -376,7 +376,9 @@
     const sig = JSON.stringify([s.layout, s.design, s.modules, page === 'all' ? null : 0]);
     if (sig !== layoutSig) { layoutSig = sig; build(); }
     for (const { module, inst, host } of instances) {
-      host.style.display = s.modules[module]?.enabled === false ? 'none' : '';
+      // 부스트를 입장 알림에 함께 표시하는 경우 부스트 전용 영역은 비워 둔다
+      const boostInEntry = module === 'boost' && page === 'all' && s.design.boost?.showIn !== 'own' && s.modules.entry?.enabled !== false;
+      host.style.display = s.modules[module]?.enabled === false || boostInEntry ? 'none' : '';
       inst.state && inst.state(s);
     }
   }

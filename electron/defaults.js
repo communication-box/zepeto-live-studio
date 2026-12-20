@@ -86,7 +86,7 @@ function themeDesign(t) {
     },
     entry: { welcome: '{nick}님 어서오세요!', seconds: 4, fxSpeed: 'slow', groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
     donation: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
-    boost: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
+    boost: { showIn: 'entry', entryText: '🚀 {nick}님이 부스트를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },
     ranking: { title: '참여 순위', size: 5 },
   };

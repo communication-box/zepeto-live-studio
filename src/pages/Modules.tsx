@@ -172,13 +172,20 @@ export function BoostPage() {
       <ModuleHeader id="boost" path="boost" title="부스트" desc="실제로 수집된 부스트 이벤트를 알림으로 표시합니다." />
       <CollectNote k="boost" />
       <div className="grid2">
+        <Card title="표시 위치">
+          <Row label="부스트 알림"><span className="inline">{([['entry', '입장 알림과 같은 곳'], ['own', '부스트 전용 영역']] as [string, string][]).map(([v, l]) => (
+            <button key={v} type="button" className={(d.boost.showIn || 'entry') === v ? 'active' : ''} onClick={() => setDesign({ boost: { showIn: v } })}>{l}</button>
+          ))}</span></Row>
+          {(d.boost.showIn || 'entry') === 'entry' && <Row label="알림 문구" hint="{nick}은 닉네임으로 바뀝니다"><Text value={d.boost.entryText ?? ''} onChange={(v) => setDesign({ boost: { entryText: v } })} /></Row>}
+          <p className="muted small">{(d.boost.showIn || 'entry') === 'entry' ? '입장·팔로우 알림 줄에 함께 표시됩니다. 색과 모양은 입장 알림 설정을 따릅니다. (입장 알림 모듈을 끄면 부스트 전용 영역에 표시)' : '오버레이 편집기의 "부스트 알림" 상자 위치에 따로 표시됩니다.'}</p>
+        </Card>
         <Card title="부스트 연출">
           <Row label="표시 시간(초)"><Num value={d.boost.seconds} min={2} max={30} onChange={(v) => setDesign({ boost: { seconds: v } })} /></Row>
           <Row label="효과음"><AssetPick kind="sound" value={d.boost.sound} onChange={(v) => setDesign({ boost: { sound: v } })} /></Row>
         </Card>
-        <AlertLook mod="boost" />
-        <ModuleColors id="boost" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
-        <Card title="미리보기"><Preview path="boost" height={220} /><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button></Card>
+        {d.boost.showIn === 'own' && <AlertLook mod="boost" />}
+        {d.boost.showIn === 'own' && <ModuleColors id="boost" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />}
+        <Card title="미리보기"><Preview path={d.boost.showIn === 'own' ? 'boost' : 'entry'} height={220} /><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button></Card>
       </div>
     </div>
   );

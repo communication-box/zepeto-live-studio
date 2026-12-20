@@ -237,6 +237,27 @@ test('제페토 매니저 배지: 기본 문구는 "매니저", 예전 "공식 �
   db2.close();
 });
 
+test('부스트는 기본으로 입장 알림 영역에, 설정하면 전용 영역에 표시된다', async () => {
+  const { studio, out } = await setup();
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓', kind: '부스트', count: 2 } });
+  await new Promise((r) => setTimeout(r, 30));
+  const e1 = out.find((m) => m.module === 'entry' && m.data.role === 'boost');
+  assert.strictEqual(e1.data.text, '🚀 로켓님이 부스트를 보냈어요! ×2');
+  assert.ok(!out.some((m) => m.module === 'boost'));
+  out.length = 0;
+  studio.patchSettings({ design: { boost: { showIn: 'own' } } });
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓1', kind: '부스트', count: 1 } }); // 같은 닉네임은 4초 안 중복으로 걸러지므로 다른 이름
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(out.some((m) => m.module === 'boost'));
+  assert.ok(!out.some((m) => m.module === 'entry'));
+  // 입장 알림 모듈을 끄면 전용 영역으로
+  out.length = 0;
+  studio.patchSettings({ design: { boost: { showIn: 'entry' } }, modules: { entry: { enabled: false } } });
+  studio.engine.ingest({ eventType: 'BOOST', source: 'test', payload: { nickname: '로켓2', kind: '부스트', count: 1 } });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(out.some((m) => m.module === 'boost'));
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');
