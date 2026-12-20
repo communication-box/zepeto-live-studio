@@ -4,7 +4,8 @@ import { Row, Color, Num, Select, Text, Toggle, AssetPick, UrlBox } from '../ui'
 
 type El = any;
 const uid = () => 'e' + Math.random().toString(36).slice(2, 9);
-const MOD_COLOR: Record<string, string> = { chat: '#ff5fa2', donation: '#ffb300', gemGoal: '#00bfa5', entry: '#7c4dff', boost: '#40c4ff', ranking: '#ff7043', vip: '#ffd740', manager: '#536dfe' };
+// 편집기 모듈 상자 색: 프로그램 메인 블루 계열에서 서로 구분되는 톤
+const MOD_COLOR: Record<string, string> = { chat: '#648FF5', donation: '#3458B8', gemGoal: '#4FA8E8', entry: '#7E9BF2', boost: '#5BC2F0', ranking: '#4A64D6', vip: '#A9C7FF', manager: '#2E4C9E' };
 const RES: [string, string][] = [['1080x1920', '1080 × 1920 (제페토 9:16)'], ['720x1280', '720 × 1280 (9:16)'], ['1920x1080', '1920 × 1080 (가로)'], ['1280x720', '1280 × 720 (가로)'], ['custom', '사용자 지정']];
 
 export default function Editor() {
@@ -171,7 +172,7 @@ export default function Editor() {
         <div className="btn-grid two">
           <button onClick={() => addEl({ type: 'text', text: '텍스트', fontSize: 48, color: '#ffffff', bold: true, stroke: true, w: 500, h: 80 })}>텍스트</button>
           <button onClick={async () => { const r: any = await safe(call('asset:add')); if (r?.[0]) addEl({ type: 'image', src: r[0].url, w: 300, h: 300 }); }}>이미지/GIF</button>
-          <button onClick={() => addEl({ type: 'shape', fill: 'rgba(255,95,162,0.35)', radius: 24, w: 400, h: 200 })}>도형</button>
+          <button onClick={() => addEl({ type: 'shape', fill: 'rgba(100,143,245,0.35)', radius: 24, w: 400, h: 200 })}>도형</button>
           <button onClick={() => addEl({ type: 'shape', fill: 'rgba(0,0,0,0.35)', radius: 0, x: 0, y: 0, w: layout.width, h: layout.height })}>배경</button>
           <button onClick={() => addEl({ type: 'text', text: '★', fontSize: 80, color: '#ffd54f', w: 120, h: 120, anim: 'pulse' })}>아이콘</button>
           <button onClick={() => addEl({ type: 'particles', kind: 'hearts', x: 0, y: 0, w: layout.width, h: layout.height })}>파티클 효과</button>

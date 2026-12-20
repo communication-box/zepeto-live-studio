@@ -21,6 +21,7 @@ class Studio extends EventEmitter {
     this.engine = new EventEngine();
     this.settings = this.loadSettings();
     this.migrateVerticalLayout();
+    this.migrateBlueColors();
     this.sessionId = null;
     this.rankReal = new Map();
     this.rankTest = new Map();
@@ -62,6 +63,26 @@ class Studio extends EventEmitter {
     const saved = this.db.get("SELECT value FROM settings WHERE key='layout'");
     if (saved && !isVerticalLayout(this.settings.layout)) this.saveSetting('layout', toVerticalLayout(this.settings.layout));
     this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__layoutVertical','1')");
+  }
+
+  // 0.2.3: 모듈 기본 색을 핑크에서 프로그램 메인 컬러(파스텔 블루)로 바꾼다.
+  // 사용자가 직접 바꾼 색은 그대로 두고, 아직 핑크 기본값인 색만 한 번 바꾼다.
+  migrateBlueColors() {
+    if (this.db.get("SELECT value FROM settings WHERE key='__designBlue'")) return;
+    if (this.db.get("SELECT value FROM settings WHERE key='design'")) {
+      const P = themeDesign(THEMES.pink), B = themeDesign(THEMES.blue);
+      const d = clone(this.settings.design);
+      const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+      let all = true;
+      for (const k of Object.keys(P.colors)) { if (same(d.colors?.[k], P.colors[k])) d.colors[k] = B.colors[k]; else all = false; }
+      if (d.gemGoal && same(d.gemGoal.barColor, P.gemGoal.barColor)) d.gemGoal.barColor = B.gemGoal.barColor;
+      for (const r of ['vip', 'manager']) for (const f of ['color', 'nickColor', 'border']) {
+        if (d.roles?.[r] && same(d.roles[r][f], P.roles[r][f])) d.roles[r][f] = B.roles[r][f];
+      }
+      if (all && (!d.themeId || d.themeId === 'pink')) d.themeId = 'blue';
+      this.saveSetting('design', d);
+    }
+    this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__designBlue','1')");
   }
 
   saveSetting(key, value) {

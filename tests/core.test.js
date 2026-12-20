@@ -137,6 +137,28 @@ test('저장된 가로 배치는 업데이트 후 한 번만 9:16 세로 기본 
   db3.close();
 });
 
+test('핑크 기본 색은 파스텔 블루로 바뀌고, 직접 바꾼 색은 유지된다', async () => {
+  const { dir, db, studio } = await setup();
+  assert.strictEqual(studio.settings.design.colors.accent, '#648FF5', '새 설치 기본은 블루');
+  const { themeDesign, THEMES } = require('../electron/defaults');
+  const pink = themeDesign(THEMES.pink);
+  pink.colors.text = '#123456'; // 사용자가 직접 바꾼 색
+  pink.chat.radius = 4; // 색 외 설정
+  studio.saveSetting('design', pink);
+  db.run("DELETE FROM settings WHERE key='__designBlue'");
+  db.close();
+  const db2 = new Database(dir);
+  await db2.open();
+  const d = new Studio(db2).settings.design;
+  assert.strictEqual(d.colors.accent, '#648FF5');
+  assert.strictEqual(d.colors.nick, '#3458B8');
+  assert.strictEqual(d.colors.text, '#123456');
+  assert.strictEqual(d.chat.radius, 4);
+  assert.strictEqual(d.roles.manager.color, '#3458B8');
+  assert.strictEqual(d.gemGoal.barColor, '#648FF5');
+  db2.close();
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

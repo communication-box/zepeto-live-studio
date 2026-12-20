@@ -4,7 +4,7 @@ import { Card, Row, Select, Color, Preview } from '../ui';
 import { setDesign } from './Chat';
 
 const SWATCH: Record<string, string[]> = {
-  pink: ['#fff0f6', '#ff5fa2', '#ffb300'], cyber: ['#0a0a12', '#00f0ff', '#ff2bd6'], minimal: ['#ffffff', '#222222', '#c49b2b'],
+  blue: ['#EAF1FF', '#648FF5', '#3458B8'], pink: ['#fff0f6', '#ff5fa2', '#ffb300'], cyber: ['#0a0a12', '#00f0ff', '#ff2bd6'], minimal: ['#ffffff', '#222222', '#c49b2b'],
   pastel: ['#f7f3ff', '#9ad0ec', '#f2b880'], christmas: ['#0f3d2e', '#c62828', '#ffd54f'], moon: ['#10142b', '#c9d6ff', '#ffe8a3'], fantasy: ['#1d0b33', '#b388ff', '#ffd740'],
 };
 

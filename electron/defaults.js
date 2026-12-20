@@ -11,6 +11,11 @@ const MODULES = [
 ];
 
 const THEMES = {
+  blue: {
+    name: '파스텔 블루',
+    accent: '#648FF5', bg: '#EAF1FF', text: '#263B70', nick: '#3458B8', panel: 'rgba(255,255,255,0.9)',
+    border: '#A9C7FF', font: 'Pretendard, "Malgun Gothic", sans-serif', vip: '#F2B84B', manager: '#3458B8',
+  },
   pink: {
     name: '핑크 큐트',
     accent: '#ff5fa2', bg: '#fff0f6', text: '#4a2338', nick: '#ff3d8b', panel: 'rgba(255,240,246,0.88)',
@@ -130,7 +135,7 @@ const DEFAULT_SETTINGS = {
   port: 17890,
   testMode: false,
   modules: Object.fromEntries(MODULES.map((m) => [m.id, { enabled: true }])),
-  design: themeDesign(THEMES.pink),
+  design: { ...themeDesign(THEMES.blue), themeId: 'blue' }, // 프로그램 메인 컬러(파스텔 블루)와 같은 기본 모듈 색상
   filters: { bannedWords: [], excludeNicknames: [], highlightNicknames: [] },
   priority: ['individual', 'role', 'default'], // 디자인 우선순위
   ranking: { criterion: 'chat' }, // chat | uniqueChat | donationCount | donationAmount | visits
