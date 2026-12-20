@@ -323,6 +323,7 @@ function ipc() {
   }));
   h('layout:toVertical', (layout, w, hgt) => toVerticalLayout(layout, w, hgt));
   h('settings:patch', (patch) => { studio.patchSettings(patch); return studio.settings; });
+  h('design:resetModuleColors', (id) => { studio.resetModuleColors(id); return studio.settings; });
   h('theme:apply', (id, moduleId) => { studio.applyTheme(id, moduleId); return studio.settings; });
   h('theme:export', async () => {
     const r = await dialog.showSaveDialog(win, { defaultPath: '내 테마.zls-theme', filters: [{ name: 'ZLS 테마', extensions: ['zls-theme'] }] });

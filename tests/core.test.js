@@ -159,6 +159,21 @@ test('핑크 기본 색은 파스텔 블루로 바뀌고, 직접 바꾼 색은 �
   db2.close();
 });
 
+test('모듈별 색상은 그 모듈에만 저장되고, 되돌리기·전체 테마 적용으로 해제된다', async () => {
+  const { studio } = await setup();
+  studio.patchSettings({ design: { moduleThemes: { gemGoal: { colors: { track: '#111111', pct: '#222222' } } } } });
+  studio.patchSettings({ design: { moduleThemes: { gemGoal: { colors: { panel: '#333333' } } } } });
+  studio.patchSettings({ design: { moduleThemes: { ranking: { colors: { accent: '#444444' } } } } });
+  const mt = studio.settings.design.moduleThemes;
+  assert.deepStrictEqual(mt.gemGoal.colors, { track: '#111111', pct: '#222222', panel: '#333333' });
+  assert.strictEqual(studio.settings.design.colors.panel, 'rgba(255,255,255,0.9)', '전체 색은 그대로');
+  studio.resetModuleColors('gemGoal');
+  assert.strictEqual(studio.settings.design.moduleThemes.gemGoal, undefined);
+  assert.strictEqual(studio.settings.design.moduleThemes.ranking.colors.accent, '#444444');
+  studio.applyTheme('cyber');
+  assert.deepStrictEqual(studio.settings.design.moduleThemes, {});
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

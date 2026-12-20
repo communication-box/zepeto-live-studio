@@ -9,6 +9,8 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 
 .region { position: absolute; overflow: hidden; }
 .single { position: absolute; inset: 0; }
+/* 글꼴·글자 크기·글자 색 변수는 모듈 상자에 지정되므로, 상자에서 적용해야 모듈 안 글자에 반영된다 */
+.region, .single { font-family: var(--font); font-size: var(--fs); color: var(--text); }
 
 /* ---------- 채팅 ---------- */
 .chat { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--gap); padding: 6px; }
@@ -45,6 +47,7 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 @keyframes outSlide { to { transform: translateX(-60px); opacity: 0; } }
 
 /* ---------- 알림 카드 (후원/입장/부스트) ---------- */
+.alert, .entry, .gem, .rank { color: var(--text); }
 .alerts { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .alert { background: var(--panel); border: 3px solid var(--bc, var(--accent)); border-radius: 22px; padding: 18px 26px; text-align: center; min-width: 60%; box-shadow: 0 8px 30px rgba(0,0,0,.3); animation: inPop .45s cubic-bezier(.2,1.6,.4,1); position: relative; }
 .alert .big { font-size: 1.35em; font-weight: 900; color: var(--nc, var(--nick)); }
@@ -65,9 +68,9 @@ canvas.particles { position: absolute; inset: 0; pointer-events: none; }
 /* ---------- 젬 목표 ---------- */
 .gem { position: absolute; inset: 0; background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 10px 18px; display: flex; flex-direction: column; justify-content: center; }
 .gem .row { display: flex; justify-content: space-between; font-weight: 800; }
-.gem .bar { height: 26px; border-radius: 13px; background: rgba(0,0,0,.15); overflow: hidden; margin-top: 8px; position: relative; }
+.gem .bar { height: 26px; border-radius: 13px; background: var(--track, rgba(0,0,0,.15)); overflow: hidden; margin-top: 8px; position: relative; }
 .gem .fill { height: 100%; background: var(--bar); border-radius: 13px; transition: width .8s ease; }
-.gem .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .75em; font-weight: 900; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.6); }
+.gem .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .75em; font-weight: 900; color: var(--pctc, #fff); text-shadow: 0 0 3px rgba(0,0,0,.6); }
 .gem.reached { animation: glow 1s infinite alternate; }
 @keyframes glow { from { box-shadow: 0 0 6px var(--bar); } to { box-shadow: 0 0 30px var(--bar); } }
 

@@ -25,7 +25,8 @@
       '--font': mt.font || design.font, '--fs': design.fontSize + 'px', '--accent': colors.accent, '--text': colors.text,
       '--nick': colors.nick, '--panel': withAlpha(colors.panel, c.bgOpacity), '--border': colors.border,
       '--radius': c.radius + 'px', '--bw': c.borderWidth + 'px', '--pf': c.profileSize + 'px', '--gap': c.gap + 'px',
-      '--bar': design.gemGoal.barColor || colors.accent,
+      '--bar': colors.bar || design.gemGoal.barColor || colors.accent,
+      '--track': colors.track || 'rgba(0,0,0,0.15)', '--pctc': colors.pct || '#ffffff',
     };
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
   }

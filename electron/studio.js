@@ -85,6 +85,13 @@ class Studio extends EventEmitter {
     this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__designBlue','1')");
   }
 
+  // 한 모듈의 개별 색상을 지워 전체 테마 색으로 되돌린다
+  resetModuleColors(moduleId) {
+    const mt = { ...(this.settings.design.moduleThemes || {}) };
+    delete mt[moduleId];
+    this.saveSetting('design', { ...this.settings.design, moduleThemes: mt });
+  }
+
   saveSetting(key, value) {
     this.settings[key] = value;
     this.db.run('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', [key, JSON.stringify(value)]);
@@ -108,6 +115,7 @@ class Studio extends EventEmitter {
       // 사용자 지정 문구와 수치는 유지하고 색상/글꼴/역할 색상만 변경
       const cur = this.settings.design;
       const next = deepMerge(cur, { colors: d.colors, font: d.font, themeId, gemGoal: { barColor: d.gemGoal.barColor } });
+      next.moduleThemes = {}; // 전체 테마를 적용하면 모듈별로 바꾼 색도 테마 색으로 맞춘다
       for (const r of ['vip', 'manager']) {
         next.roles[r] = { ...cur.roles[r], color: d.roles[r].color, nickColor: d.roles[r].nickColor, border: d.roles[r].border };
       }

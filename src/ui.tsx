@@ -104,3 +104,20 @@ export function ModuleHeader({ id, path, title, desc }: { id: string; path: stri
     </div>
   );
 }
+
+// 모듈별 색상: 비워 둔 색은 전체 테마 색을 따른다. 바꾼 색은 이 모듈에만 적용된다.
+const EXTRA_COLOR: Record<string, string> = { track: 'rgba(0,0,0,0.15)', pct: '#ffffff' };
+export function ModuleColors({ id, fields, children }: { id: string; fields: [string, string, string?][]; children?: any }) {
+  const d = useStore((s) => s.settings.design);
+  const own = d.moduleThemes?.[id]?.colors || {};
+  const value = (k: string) => own[k] ?? d.colors[k] ?? EXTRA_COLOR[k] ?? '';
+  const set = (k: string, v: string) => patch({ design: { moduleThemes: { [id]: { colors: { [k]: v } } } } });
+  const custom = Object.keys(own).length > 0;
+  return (
+    <Card title="색상" right={custom && <button className="ghost" onClick={() => safe(call('design:resetModuleColors', id), '테마 기본 색으로 되돌렸습니다')}>테마 색으로 되돌리기</button>}>
+      {fields.map(([k, label, hint]) => <Row key={k} label={label} hint={hint}><Color value={value(k)} onChange={(v) => set(k, v)} /></Row>)}
+      {children}
+      <p className="muted small">여기서 바꾼 색은 이 모듈에만 적용됩니다. 테마 관리에서 전체 테마를 적용하면 테마 색으로 다시 맞춰집니다.</p>
+    </Card>
+  );
+}

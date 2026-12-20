@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, patch } from '../api';
-import { Card, Row, Color, Num, Select, Toggle, ModuleHeader, Preview } from '../ui';
+import { Card, Row, Color, Num, Select, Toggle, ModuleHeader, Preview, ModuleColors } from '../ui';
 
 export const setDesign = (part: any) => patch({ design: part });
 
@@ -28,11 +28,7 @@ export default function ChatPage() {
         <div className="col">
           <Card title="채팅창 디자인">
             <Row label="스타일"><Select value={c.style} onChange={(v) => setC('style', v)} options={[['bubble', '말풍선형'], ['card', '카드형'], ['simple', '심플형'], ['transparent', '투명형'], ['custom', '커스텀형']]} /></Row>
-            <Row label="닉네임 색상"><Color value={d.colors.nick} onChange={(v) => setDesign({ colors: { nick: v } })} /></Row>
-            <Row label="글자 색상"><Color value={d.colors.text} onChange={(v) => setDesign({ colors: { text: v } })} /></Row>
-            <Row label="배경 색상"><Color value={d.colors.panel} onChange={(v) => setDesign({ colors: { panel: v } })} /></Row>
             <Row label="배경 투명도"><Num value={c.bgOpacity} min={0} max={1} step={0.05} onChange={(v) => setC('bgOpacity', v)} /></Row>
-            <Row label="테두리 색상"><Color value={d.colors.border} onChange={(v) => setDesign({ colors: { border: v } })} /></Row>
             <Row label="테두리 두께"><Num value={c.borderWidth} min={0} max={8} onChange={(v) => setC('borderWidth', v)} /></Row>
             <Row label="모서리 둥글기"><Num value={c.radius} min={0} max={40} onChange={(v) => setC('radius', v)} /></Row>
             <Row label="글꼴"><Select value={d.font} onChange={(v) => setDesign({ font: v })} options={[
@@ -47,6 +43,7 @@ export default function ChatPage() {
             <Row label="등장 애니메이션"><Select value={c.animIn} onChange={(v) => setC('animIn', v)} options={[['slide', '슬라이드'], ['fade', '페이드'], ['pop', '팝'], ['none', '없음']]} /></Row>
             <Row label="퇴장 애니메이션"><Select value={c.animOut} onChange={(v) => setC('animOut', v)} options={[['fade', '페이드'], ['slide', '슬라이드']]} /></Row>
           </Card>
+          <ModuleColors id="chat" fields={[['panel', '말풍선 배경'], ['border', '테두리'], ['nick', '닉네임'], ['text', '채팅 글자'], ['accent', '프로필 기본 원']]} />
         </div>
         <div className="col">
           <Card title="미리보기 (대시보드의 테스트 버튼으로 채팅을 보내 보세요)"><Preview path="chat" height={360} /></Card>

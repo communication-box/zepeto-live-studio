@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, patch, call, safe, ROLE_LABEL } from '../api';
-import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick } from '../ui';
+import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick, ModuleColors } from '../ui';
 import { setDesign } from './Chat';
 
 const CollectNote = ({ k }: { k: 'donation' | 'join' | 'boost' | 'follow' }) => {
@@ -53,6 +53,7 @@ export function DonationPage() {
           <Row label="특별 후원 효과음"><AssetPick kind="sound" value={d.donation.specialSound} onChange={(v) => set('specialSound', v)} /></Row>
           <p className="muted small">특별 후원은 큰 알림과 폭죽 효과로 표시됩니다. VIP·매니저의 후원에는 역할 배지와 역할 색상이 함께 적용됩니다.</p>
         </Card>
+        <ModuleColors id="donation" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
         <Card title="미리보기"><Preview path="donation" height={320} /><div className="inline"><button onClick={() => safe(call('test:run', 'donation'))}>테스트 후원</button><button onClick={() => safe(call('test:run', 'specialDonation'))}>특별 후원</button></div></Card>
       </div>
     </div>
@@ -79,12 +80,14 @@ export function GemGoalPage() {
         </Card>
         <Card title="디자인">
           <Row label="제목"><Text value={d.title} onChange={(v) => setDesign({ gemGoal: { title: v } })} /></Row>
-          <Row label="진행률 바 색상"><Color value={d.barColor} onChange={(v) => setDesign({ gemGoal: { barColor: v } })} /></Row>
           <Row label="달성 문구"><Text value={d.reachedText} onChange={(v) => setDesign({ gemGoal: { reachedText: v } })} /></Row>
           <Row label="달성 효과음"><AssetPick kind="sound" value={s.design.donation.specialSound} onChange={(v) => setDesign({ donation: { specialSound: v } })} /></Row>
           <Preview path="gem-goal" height={130} />
           <button onClick={() => safe(call('test:run', 'gemReached'))}>달성 연출 테스트</button>
         </Card>
+        <ModuleColors id="gemGoal" fields={[['panel', '배경'], ['border', '테두리'], ['text', '제목·남은 젬 글자'], ['track', '진행률 바 배경'], ['pct', '진행률 숫자']]}>
+          <Row label="진행률 바"><Color value={s.design.moduleThemes?.gemGoal?.colors?.bar ?? d.barColor} onChange={(v) => setDesign({ moduleThemes: { gemGoal: { colors: { bar: v } } } })} /></Row>
+        </ModuleColors>
       </div>
     </div>
   );
@@ -112,6 +115,7 @@ export function EntryPage() {
           <Row label="묶어서 표시(ms)" hint="이 시간 안의 여러 입장을 한 번에"><Num value={d.entry.groupWindowMs} min={0} max={5000} step={100} onChange={(v) => setE('groupWindowMs', v)} /></Row>
           <Row label="효과음"><AssetPick kind="sound" value={d.entry.sound} onChange={(v) => setE('sound', v)} /></Row>
         </Card>
+        <ModuleColors id="entry" fields={[['panel', '배경'], ['border', '테두리', '일반 시청자'], ['text', '글자']]} />
         <Card title="미리보기">
           <Preview path="entry" height={240} />
           <div className="btn-grid">{['join', 'vipJoin', 'managerJoin', 'bothJoin'].map((k, i) => <button key={k} onClick={() => safe(call('test:run', k))}>{['일반', 'VIP', '매니저', 'VIP+매니저'][i]} 입장</button>)}</div>
@@ -144,6 +148,7 @@ export function BoostPage() {
           <Row label="표시 시간(초)"><Num value={d.boost.seconds} min={2} max={30} onChange={(v) => setDesign({ boost: { seconds: v } })} /></Row>
           <Row label="효과음"><AssetPick kind="sound" value={d.boost.sound} onChange={(v) => setDesign({ boost: { sound: v } })} /></Row>
         </Card>
+        <ModuleColors id="boost" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
         <Card title="미리보기"><Preview path="boost" height={220} /><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button></Card>
       </div>
     </div>
@@ -162,6 +167,7 @@ export function RankingPage() {
           <Row label="표시 인원"><Num value={s.design.ranking.size} min={1} max={10} onChange={(v) => setDesign({ ranking: { size: v } })} /></Row>
           <p className="muted small">1~3위는 특별 배경으로 표시되고, VIP·매니저는 순위표에 배지가 표시됩니다.</p>
         </Card>
+        <ModuleColors id="ranking" fields={[['panel', '배경'], ['border', '테두리'], ['accent', '제목·점수'], ['text', '이름 글자']]} />
         <Card title="미리보기"><Preview path="ranking" height={360} /><button onClick={() => safe(call('test:run', 'ranking'))}>테스트 순위 변경</button></Card>
       </div>
     </div>
