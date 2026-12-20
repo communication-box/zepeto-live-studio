@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { call, safe, assetUrl, useStore, overlayUrl, patch } from './api';
 
+// 프로그램에 포함된 글꼴 (설치하지 않아도 방송 화면에 그대로 나온다)
+export const FONT_OPTIONS: [string, string][] = [
+  ['Pretendard, "Malgun Gothic", sans-serif', '프리텐다드'], ['"Malgun Gothic", sans-serif', '맑은 고딕'], ['"Nanum Gothic", "Malgun Gothic", sans-serif', '나눔고딕'],
+  ['"Nanum Pen Script", "Malgun Gothic", cursive', '나눔손글씨 펜'], ['"Jua", "Malgun Gothic", sans-serif', '주아'], ['"Nanum Myeongjo", serif', '나눔명조'], ['"Consolas", "Malgun Gothic", monospace', '고정폭'],
+];
+
 export const Card = ({ title, children, right }: { title?: string; children: any; right?: any }) => (
   <section className="card">
     {title && <header><h3>{title}</h3>{right}</header>}
@@ -120,4 +126,12 @@ export function ModuleColors({ id, fields, children }: { id: string; fields: [st
       <p className="muted small">여기서 바꾼 색은 이 모듈에만 적용됩니다. 테마 관리에서 전체 테마를 적용하면 테마 색으로 다시 맞춰집니다.</p>
     </Card>
   );
+}
+
+// 예전 버전에서 저장된 "명조 계열"("Malgun Gothic", serif)은 나눔명조로 보여 준다
+export function FontSelect({ value, onChange, allowDefault }: { value: string; onChange: (v: string) => void; allowDefault?: boolean }) {
+  const v = value === '"Malgun Gothic", serif' ? '"Nanum Myeongjo", serif' : value || '';
+  const opts: [string, string][] = [...(allowDefault ? [['', '테마 기본 글꼴'] as [string, string]] : []), ...FONT_OPTIONS];
+  if (v && !opts.some(([k]) => k === v)) opts.push([v, v]);
+  return <Select value={v} onChange={onChange} options={opts} />;
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, patch } from '../api';
-import { Card, Row, Color, Num, Select, Toggle, ModuleHeader, Preview, ModuleColors } from '../ui';
+import { Card, Row, Color, Num, Select, Toggle, ModuleHeader, Preview, ModuleColors, FontSelect } from '../ui';
 
 export const setDesign = (part: any) => patch({ design: part });
 
@@ -31,10 +31,7 @@ export default function ChatPage() {
             <Row label="배경 투명도"><Num value={c.bgOpacity} min={0} max={1} step={0.05} onChange={(v) => setC('bgOpacity', v)} /></Row>
             <Row label="테두리 두께"><Num value={c.borderWidth} min={0} max={8} onChange={(v) => setC('borderWidth', v)} /></Row>
             <Row label="모서리 둥글기"><Num value={c.radius} min={0} max={40} onChange={(v) => setC('radius', v)} /></Row>
-            <Row label="글꼴"><Select value={d.font} onChange={(v) => setDesign({ font: v })} options={[
-              ['Pretendard, "Malgun Gothic", sans-serif', '프리텐다드 / 맑은 고딕'], ['"Malgun Gothic", sans-serif', '맑은 고딕'], ['"Nanum Gothic", "Malgun Gothic", sans-serif', '나눔고딕'],
-              ['"Nanum Pen Script", "Malgun Gothic", cursive', '나눔손글씨 펜'], ['"Jua", "Malgun Gothic", sans-serif', '주아'], ['"Malgun Gothic", serif', '명조 계열'], ['"Consolas", "Malgun Gothic", monospace', '고정폭'],
-            ]} /></Row>
+            <Row label="글꼴" hint="모든 모듈에 적용"><FontSelect value={d.font} onChange={(v) => setDesign({ font: v })} /></Row>
             <Row label="글자 크기"><Num value={d.fontSize} min={12} max={60} onChange={(v) => setDesign({ fontSize: v })} /></Row>
             <Row label="프로필 이미지"><Toggle value={c.showProfile} onChange={(v) => setC('showProfile', v)} /></Row>
             <Row label="프로필 크기"><Num value={c.profileSize} min={16} max={80} onChange={(v) => setC('profileSize', v)} /></Row>

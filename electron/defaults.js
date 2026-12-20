@@ -14,7 +14,7 @@ const THEMES = {
   blue: {
     name: '파스텔 블루',
     accent: '#648FF5', bg: '#EAF1FF', text: '#263B70', nick: '#3458B8', panel: 'rgba(255,255,255,0.9)',
-    border: '#A9C7FF', font: 'Pretendard, "Malgun Gothic", sans-serif', vip: '#F2B84B', manager: '#3458B8',
+    border: '#A9C7FF', font: 'Pretendard, "Malgun Gothic", sans-serif', vip: '#648FF5', manager: '#3458B8',
   },
   pink: {
     name: '핑크 큐트',
@@ -44,7 +44,7 @@ const THEMES = {
   moon: {
     name: '달빛',
     accent: '#c9d6ff', bg: '#10142b', text: '#e8ecff', nick: '#ffe8a3', panel: 'rgba(16,20,43,0.85)',
-    border: '#3b4680', font: '"Malgun Gothic", serif', vip: '#ffe8a3', manager: '#9fb4ff',
+    border: '#3b4680', font: '"Nanum Myeongjo", serif', vip: '#ffe8a3', manager: '#9fb4ff',
   },
   fantasy: {
     name: '보라색 판타지',

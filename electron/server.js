@@ -10,6 +10,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.json': 'application/json',
+  '.woff2': 'font/woff2',
 };
 
 function safeJoin(root, rel) {
@@ -18,9 +19,10 @@ function safeJoin(root, rel) {
 }
 
 class LocalServer {
-  constructor(studio, { overlayDir, assetsDir, onExtensionMessage, onExtensionStatus }) {
+  constructor(studio, { overlayDir, assetsDir, fontsDir, onExtensionMessage, onExtensionStatus }) {
     this.studio = studio;
     this.overlayDir = overlayDir;
+    this.fontsDir = fontsDir; // 프로그램에 포함된 글꼴 (dist/fonts)
     this.assetsDir = assetsDir;
     this.onExtensionMessage = onExtensionMessage;
     this.onExtensionStatus = onExtensionStatus;
@@ -44,6 +46,7 @@ class LocalServer {
       }
       let file = null;
       if (url.pathname.startsWith('/overlay-static/')) file = safeJoin(this.overlayDir, decodeURIComponent(url.pathname.slice(16)));
+      if (url.pathname.startsWith('/fonts/') && this.fontsDir) file = safeJoin(this.fontsDir, decodeURIComponent(url.pathname.slice(7)));
       if (url.pathname.startsWith('/assets/')) file = safeJoin(this.assetsDir, decodeURIComponent(url.pathname.slice(8)));
       if (file) {
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(404, 'not found');

@@ -457,7 +457,7 @@ app.whenReady().then(async () => {
   studio = new Studio(db, { appVersion: app.getVersion() });
   rules = new RulesManager(USER(), app.getVersion());
   server = new LocalServer(studio, {
-    overlayDir: path.join(__dirname, '..', 'overlay'), assetsDir: ASSETS(), onExtensionMessage, onExtensionStatus,
+    overlayDir: path.join(__dirname, '..', 'overlay'), fontsDir: path.join(__dirname, '..', 'dist', 'fonts'), assetsDir: ASSETS(), onExtensionMessage, onExtensionStatus,
   });
   studio.on('overlay', (m) => { server.broadcast(m); send('overlayEvent', m); });
   studio.on('state', () => { server.broadcast({ channel: 'state', data: studio.overlayState() }); send('settings', studio.settings); });

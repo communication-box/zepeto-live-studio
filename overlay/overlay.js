@@ -17,12 +17,15 @@
     try { const a = new Audio(url); a.volume = 0.8; a.play().catch(() => {}); } catch { /* 무시 */ }
   }
 
+  // 예전 버전의 "명조 계열"은 맑은 고딕으로 나왔으므로, 포함된 나눔명조로 바꿔 보여 준다
+  const fontOf = (f) => (f === '"Malgun Gothic", serif' ? '"Nanum Myeongjo", serif' : f);
+
   function applyVars(el, design, moduleId) {
     const mt = (design.moduleThemes || {})[moduleId] || {};
     const colors = { ...design.colors, ...(mt.colors || {}) };
     const c = design.chat;
     const vars = {
-      '--font': mt.font || design.font, '--fs': design.fontSize + 'px', '--accent': colors.accent, '--text': colors.text,
+      '--font': fontOf(mt.font || design.font), '--fs': design.fontSize + 'px', '--accent': colors.accent, '--text': colors.text,
       '--nick': colors.nick, '--panel': withAlpha(colors.panel, c.bgOpacity), '--border': colors.border,
       '--radius': c.radius + 'px', '--bw': c.borderWidth + 'px', '--pf': c.profileSize + 'px', '--gap': c.gap + 'px',
       '--bar': colors.bar || design.gemGoal.barColor || colors.accent,
@@ -65,7 +68,7 @@
     host.appendChild(cv);
     const w = (cv.width = host.clientWidth), h = (cv.height = host.clientHeight);
     const ctx = cv.getContext('2d');
-    const colors = ['#ff5fa2', '#ffd54f', '#7c4dff', '#40c4ff', '#69f0ae'];
+    const colors = ['#648FF5', '#A9C7FF', '#3458B8', '#D5E2FF', '#ffffff'];
     const ps = Array.from({ length: 120 }, () => ({ x: Math.random() * w, y: -Math.random() * h * 0.5, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, s: 4 + Math.random() * 6, c: colors[(Math.random() * colors.length) | 0], r: Math.random() * 6 }));
     const end = performance.now() + ms;
     (function frame(t) {
@@ -82,7 +85,7 @@
     host.appendChild(cv);
     const ctx = cv.getContext('2d');
     const glyph = { hearts: '♥', stars: '★', snow: '❄' }[kind] || '♥';
-    const color = { hearts: '#ff6fa8', stars: '#ffe066', snow: '#ffffff' }[kind] || '#fff';
+    const color = { hearts: '#648FF5', stars: '#A9C7FF', snow: '#ffffff' }[kind] || '#fff';
     let w = 0, h = 0, ps = [];
     function size() {
       w = cv.width = host.clientWidth; h = cv.height = host.clientHeight;
@@ -298,7 +301,7 @@
         applyVars(host, state.design, el.module);
         if (R[el.module]) instances.push({ module: el.module, inst: R[el.module](host), host });
       } else if (el.type === 'text') {
-        host.innerHTML = `<div class="el-text" style="width:100%;height:100%;color:${esc(el.color || '#fff')};font-size:${Number(el.fontSize) || 32}px;font-family:${esc(el.font || state.design.font)};font-weight:${el.bold ? 800 : 400};justify-content:${esc(el.align || 'flex-start')};${el.stroke ? 'text-shadow:0 0 4px rgba(0,0,0,.8)' : ''}">${esc(el.text || '')}</div>`;
+        host.innerHTML = `<div class="el-text" style="width:100%;height:100%;color:${esc(el.color || '#fff')};font-size:${Number(el.fontSize) || 32}px;font-family:${esc(fontOf(el.font || state.design.font))};font-weight:${el.bold ? 800 : 400};justify-content:${esc(el.align || 'flex-start')};${el.stroke ? 'text-shadow:0 0 4px rgba(0,0,0,.8)' : ''}">${esc(el.text || '')}</div>`;
       } else if (el.type === 'image') {
         const u = safeUrl(el.src);
         if (u) host.innerHTML = `<img class="el-image" src="${esc(u)}">`;
