@@ -98,6 +98,34 @@ const VERTICAL_LAYOUT = {
   ],
 };
 
+// 기존 배치를 제페토 라이브 세로(9:16) 기본 디자인으로 바꾼다.
+// 모듈은 세로 기본 위치로, 직접 추가한 텍스트·이미지는 비율에 맞춰 화면 안으로 옮긴다.
+function toVerticalLayout(layout, W = VERTICAL_LAYOUT.width, H = VERTICAL_LAYOUT.height) {
+  const k = W / VERTICAL_LAYOUT.width;
+  const scaled = VERTICAL_LAYOUT.elements.map((e) => ({ ...e, x: Math.round(e.x * k), y: Math.round(e.y * k), w: Math.round(e.w * k), h: Math.round(e.h * k) }));
+  const pos = Object.fromEntries(scaled.map((e) => [e.module, e]));
+  const src = layout && Array.isArray(layout.elements) ? layout : { width: W, height: H, elements: [] };
+  const sx = W / (src.width || W), sy = H / (src.height || H);
+  const used = new Set();
+  const elements = src.elements.map((e) => {
+    if (e.type === 'module' && pos[e.module] && !used.has(e.module)) {
+      used.add(e.module);
+      const p = pos[e.module];
+      return { ...e, x: p.x, y: p.y, w: p.w, h: p.h, rotation: 0 };
+    }
+    const w = Math.min(e.w, W), h = Math.min(e.h, H);
+    return { ...e, w, h, x: Math.max(0, Math.min(Math.round(e.x * sx), W - w)), y: Math.max(0, Math.min(Math.round(e.y * sy), H - h)) };
+  });
+  for (const p of scaled) if (!used.has(p.module)) elements.push({ ...p });
+  return { ...src, width: W, height: H, elements };
+}
+
+// 9:16 세로이고 모든 요소가 화면 안에 있으면 이미 세로용 배치로 본다.
+function isVerticalLayout(layout) {
+  if (!layout || !layout.width || !layout.height || Math.abs(layout.width / layout.height - 9 / 16) > 0.01) return false;
+  return (layout.elements || []).every((e) => e.x >= 0 && e.y >= 0 && e.x + e.w <= layout.width + 1 && e.y + e.h <= layout.height + 1);
+}
+
 const DEFAULT_SETTINGS = {
   port: 17890,
   testMode: false,
@@ -119,4 +147,4 @@ const DEFAULT_SETTINGS = {
   updates: { auto: true, channel: 'latest' },
 };
 
-module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT };
+module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT, toVerticalLayout, isVerticalLayout };

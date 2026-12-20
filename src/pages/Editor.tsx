@@ -147,19 +147,15 @@ export default function Editor() {
     window.addEventListener('mouseup', mu);
   };
 
-  // 제페토 라이브 9:16 세로 기본 배치로 바꾸기: 모듈은 세로 기본 위치로, 직접 추가한 요소는 화면 안으로 비율 이동
+  // 제페토 라이브 9:16 세로 기본 디자인으로 바꾸기 (배치 계산은 프로그램 쪽 toVerticalLayout 하나로 통일)
+  const applyVertical = async (w = 1080, h = 1920) => {
+    const next = await safe(call('layout:toVertical', layout, w, h));
+    if (next) commit(next);
+  };
   const toVertical = () => {
-    const V = init.verticalLayout;
-    if (!V || !window.confirm('모듈을 제페토 라이브 세로(1080×1920) 기본 위치로 다시 배치할까요?\n직접 추가한 텍스트·이미지는 화면 안으로 옮겨집니다. 실행 취소로 되돌릴 수 있습니다.')) return;
-    const pos: Record<string, any> = Object.fromEntries(V.elements.map((e: El) => [e.module, e]));
-    const sx = V.width / layout.width, sy = V.height / layout.height;
-    const elements = els.map((e) => {
-      if (e.type === 'module' && pos[e.module]) { const p = pos[e.module]; return { ...e, x: p.x, y: p.y, w: p.w, h: p.h, rotation: 0 }; }
-      const w = Math.min(e.w, V.width), h = Math.min(e.h, V.height);
-      return { ...e, w, h, x: Math.max(0, Math.min(Math.round(e.x * sx), V.width - w)), y: Math.max(0, Math.min(Math.round(e.y * sy), V.height - h)) };
-    });
-    for (const p of V.elements) if (!elements.some((e) => e.type === 'module' && e.module === p.module)) elements.push({ ...p, id: uid() });
-    commit({ ...layout, width: V.width, height: V.height, elements });
+    if (!window.confirm('모듈을 제페토 라이브 세로(9:16) 기본 디자인으로 다시 배치할까요?\n직접 추가한 텍스트·이미지는 화면 안으로 옮겨집니다. 실행 취소로 되돌릴 수 있습니다.')) return;
+    const is916 = layout.width * 16 === layout.height * 9;
+    applyVertical(is916 ? layout.width : 1080, is916 ? layout.height : 1920);
   };
   const isVertical = layout.width === 1080 && layout.height === 1920;
 
@@ -199,7 +195,12 @@ export default function Editor() {
 
       <div className="ed-center">
         <div className="ed-toolbar">
-          <Select value={resVal} onChange={(v) => { if (v !== 'custom') { const [w, h] = v.split('x').map(Number); commit({ ...layout, width: w, height: h }); } }} options={RES} />
+          <Select value={resVal} onChange={(v) => {
+            if (v === 'custom') return;
+            const [w, h] = v.split('x').map(Number);
+            // 가로 → 세로로 바꾸면 요소가 잘리지 않도록 세로 기본 디자인으로 자동 배치
+            if (h > w && layout.width >= layout.height) applyVertical(w, h); else commit({ ...layout, width: w, height: h });
+          }} options={RES} />
           <span className="inline small-inputs"><input type="number" value={layout.width} onChange={(e) => commit({ ...layout, width: Math.max(100, Number(e.target.value)) })} />×<input type="number" value={layout.height} onChange={(e) => commit({ ...layout, height: Math.max(100, Number(e.target.value)) })} /></span>
           <button className={isVertical ? '' : 'primary'} onClick={toVertical} title="제페토 라이브 9:16 세로 화면에 맞게 모듈을 다시 배치합니다">9:16 세로 기본 배치</button>
           <button onClick={undo} title="Ctrl+Z">실행 취소</button><button onClick={redo} title="Ctrl+Y">다시 실행</button>

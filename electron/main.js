@@ -8,7 +8,7 @@ const { Studio } = require('./studio');
 const { LocalServer } = require('./server');
 const { RulesManager } = require('./rules');
 const { setupUpdater } = require('./updater');
-const { MODULES, THEMES, VERTICAL_LAYOUT } = require('./defaults');
+const { MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout } = require('./defaults');
 
 const EXTENSION_PROTOCOL = 1; // 확장 프로그램과의 통신 규약 버전
 
@@ -321,6 +321,7 @@ function ipc() {
     version: app.getVersion(), modules: MODULES, verticalLayout: VERTICAL_LAYOUT, themes: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.name])),
     settings: studio.settings, port: studio.settings.port, extensionDir: extensionDir(), userData: USER(), rules: currentRules(),
   }));
+  h('layout:toVertical', (layout, w, hgt) => toVerticalLayout(layout, w, hgt));
   h('settings:patch', (patch) => { studio.patchSettings(patch); return studio.settings; });
   h('theme:apply', (id, moduleId) => { studio.applyTheme(id, moduleId); return studio.settings; });
   h('theme:export', async () => {

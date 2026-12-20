@@ -107,6 +107,36 @@ test('설정과 역할이 재시작 후에도 유지된다', async () => {
   db2.close();
 });
 
+test('저장된 가로 배치는 업데이트 후 한 번만 9:16 세로 기본 디자인으로 바뀐다', async () => {
+  const { dir, db, studio } = await setup();
+  // 0.2.2 이전 사용자: 가로 배치 + 직접 추가한 텍스트, 마이그레이션 기록 없음
+  const old = { width: 1920, height: 1080, elements: [
+    { id: 'm-chat', type: 'module', module: 'chat', x: 40, y: 380, w: 520, h: 660 },
+    { id: 'm-don', type: 'module', module: 'donation', x: 560, y: 260, w: 800, h: 360 },
+    { id: 't1', type: 'text', text: '제목', x: 1500, y: 980, w: 400, h: 80 },
+  ] };
+  studio.saveSetting('layout', old);
+  db.run("DELETE FROM settings WHERE key='__layoutVertical'");
+  db.close();
+  const db2 = new Database(dir);
+  await db2.open();
+  const s2 = new Studio(db2);
+  const L = s2.settings.layout;
+  assert.deepStrictEqual([L.width, L.height], [1080, 1920]);
+  for (const e of L.elements) assert.ok(e.x >= 0 && e.y >= 0 && e.x + e.w <= 1080 && e.y + e.h <= 1920, `${e.id} 화면 밖`);
+  assert.strictEqual(L.elements.find((e) => e.module === 'chat').y, 1140);
+  assert.ok(L.elements.some((e) => e.id === 't1'), '직접 추가한 요소 유지');
+  assert.strictEqual(L.elements.filter((e) => e.type === 'module').length, 6, '빠진 모듈은 기본 위치로 추가');
+  // 이후 사용자가 바꾼 배치는 다시 덮어쓰지 않는다
+  s2.saveSetting('layout', { ...L, elements: L.elements.map((e) => (e.module === 'chat' ? { ...e, x: 300 } : e)) });
+  db2.close();
+  const db3 = new Database(dir);
+  await db3.open();
+  const s3 = new Studio(db3);
+  assert.strictEqual(s3.settings.layout.elements.find((e) => e.module === 'chat').x, 300);
+  db3.close();
+});
+
 test('테마 내보내기/가져오기와 유효성 검사', async () => {
   const { db, studio } = await setup();
   studio.applyTheme('cyber');

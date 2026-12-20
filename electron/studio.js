@@ -1,7 +1,7 @@
 // 프로그램 핵심 로직 (Electron과 분리되어 있어 단독 테스트 가능)
 const { EventEmitter } = require('events');
 const { EventEngine } = require('./engine');
-const { DEFAULT_SETTINGS, THEMES, themeDesign, MODULES } = require('./defaults');
+const { DEFAULT_SETTINGS, THEMES, themeDesign, MODULES, toVerticalLayout, isVerticalLayout } = require('./defaults');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function deepMerge(base, over) {
@@ -20,6 +20,7 @@ class Studio extends EventEmitter {
     this.appVersion = appVersion;
     this.engine = new EventEngine();
     this.settings = this.loadSettings();
+    this.migrateVerticalLayout();
     this.sessionId = null;
     this.rankReal = new Map();
     this.rankTest = new Map();
@@ -52,6 +53,15 @@ class Studio extends EventEmitter {
       try { saved[r.key] = JSON.parse(r.value); } catch { /* 손상된 항목은 기본값 사용 */ }
     }
     return deepMerge(clone(DEFAULT_SETTINGS), saved);
+  }
+
+  // 0.2.3: 제페토 라이브는 9:16 세로 방송이므로, 저장된 가로 배치를 한 번만 세로 기본 디자인으로 바꾼다.
+  migrateVerticalLayout() {
+    const mark = this.db.get("SELECT value FROM settings WHERE key='__layoutVertical'");
+    if (mark) return;
+    const saved = this.db.get("SELECT value FROM settings WHERE key='layout'");
+    if (saved && !isVerticalLayout(this.settings.layout)) this.saveSetting('layout', toVerticalLayout(this.settings.layout));
+    this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__layoutVertical','1')");
   }
 
   saveSetting(key, value) {
