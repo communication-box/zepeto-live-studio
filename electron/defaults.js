@@ -72,6 +72,8 @@ function themeDesign(t) {
       animIn: 'slide', // slide | fade | pop | none
       animOut: 'fade',
       showProfile: true,
+      textOutline: true, // 말풍선 없음일 때 글자 외곽선
+      outlineColor: '#ffffff',
       nickPos: 'above', // above: 닉네임을 말풍선 위에 | inside: 말풍선 안
       badgePos: 'above', // above: VIP·매니저 배지를 말풍선 위에 작게 | inline: 닉네임 앞
     },

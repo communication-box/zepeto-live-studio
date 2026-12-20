@@ -29,6 +29,7 @@
       '--nick': colors.nick, '--panel': withAlpha(colors.panel, c.bgOpacity), '--border': colors.border,
       '--radius': c.radius + 'px', '--bw': c.borderWidth + 'px', '--pf': c.profileSize + 'px', '--gap': c.gap + 'px',
       '--bar': colors.bar || design.gemGoal.barColor || colors.accent,
+      '--ol': (design.chat && design.chat.outlineColor) || '#ffffff',
       '--track': colors.track || 'rgba(0,0,0,0.15)', '--pctc': colors.pct || '#ffffff',
     };
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
@@ -123,7 +124,7 @@
         const nickTop = c.nickPos !== 'inside';
         const badgeTop = hasBadges && (nickTop || c.badgePos !== 'inline');
         const top = nickTop || badgeTop;
-        el.className = `msg style-${esc(c.style)} ${c.shadow ? 'shadow' : ''} ${d.highlight ? 'hl' : ''} ${top ? 'has-top' : ''} ${nickTop ? 'nick-top' : ''} in-${esc(c.animIn)}`;
+        el.className = `msg style-${esc(c.style)} ${c.textOutline === false ? 'no-outline' : 'outline'} ${c.shadow ? 'shadow' : ''} ${d.highlight ? 'hl' : ''} ${top ? 'has-top' : ''} ${nickTop ? 'nick-top' : ''} in-${esc(c.animIn)}`;
         el.setAttribute('style', styleVars(d.style));
         const icon = d.style?.icon ? `<span class="icon">${esc(d.style.icon)}</span>` : '';
         const nick = `<span class="nick">${esc(d.nickname)}</span>`;

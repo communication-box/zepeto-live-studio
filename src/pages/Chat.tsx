@@ -27,7 +27,13 @@ export default function ChatPage() {
       <div className="grid2">
         <div className="col">
           <Card title="채팅창 디자인">
-            <Row label="스타일"><Select value={c.style} onChange={(v) => setC('style', v)} options={[['bubble', '말풍선형'], ['card', '카드형'], ['simple', '심플형'], ['transparent', '투명형'], ['custom', '커스텀형']]} /></Row>
+            <Row label="말풍선 종류"><span className="inline">{([['bubble', '말풍선형'], ['card', '카드형'], ['simple', '말풍선 없음'], ['transparent', '반투명형'], ['custom', '커스텀형']] as [string, string][]).map(([v, l]) => (
+              <button key={v} type="button" className={c.style === v ? 'active' : ''} onClick={() => setC('style', v)}>{l}</button>
+            ))}</span></Row>
+            {c.style === 'simple' && <>
+              <Row label="글자 외곽선" hint="방송 배경 위에서 글자가 잘 보이게"><Toggle value={c.textOutline !== false} onChange={(v) => setC('textOutline', v)} /></Row>
+              {c.textOutline !== false && <Row label="외곽선 색상"><Color value={c.outlineColor || '#ffffff'} onChange={(v) => setC('outlineColor', v)} /></Row>}
+            </>}
             <Row label="배경 투명도"><Num value={c.bgOpacity} min={0} max={1} step={0.05} onChange={(v) => setC('bgOpacity', v)} /></Row>
             <Row label="테두리 두께"><Num value={c.borderWidth} min={0} max={8} onChange={(v) => setC('borderWidth', v)} /></Row>
             <Row label="모서리 둥글기"><Num value={c.radius} min={0} max={40} onChange={(v) => setC('radius', v)} /></Row>
