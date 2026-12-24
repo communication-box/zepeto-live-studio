@@ -15,8 +15,8 @@ import AutoChatPage from './pages/AutoChat';
 
 // 메뉴는 하는 일별로 묶는다
 const MENU_GROUPS: [string, [string, string, string][]][] = [
-  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['lucky', '럭키드롭', '♣'], ['stats', '방송 통계', '▤']]],
-  ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛']]],
+  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['stats', '방송 통계', '▤']]],
+  ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛'], ['lucky', '럭키드롭', '♣']]],
   ['시청자 · VIP', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]],
   ['꾸미기', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
   ['프로그램', [['settings', '설정', '⚙']]],

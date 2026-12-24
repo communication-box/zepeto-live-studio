@@ -11,6 +11,8 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .single { position: absolute; inset: 0; }
 /* 글꼴·글자 크기·글자 색 변수는 모듈 상자에 지정되므로, 상자에서 적용해야 모듈 안 글자에 반영된다 */
 .region, .single { font-family: var(--font); font-size: var(--fs); color: var(--text); }
+/* 글씨 두께: 실시간 채팅은 보통(400)으로 고정, 나머지 모듈은 모듈별 설정(--fw)을 따른다. 아래 모듈 글자에는 font-weight를 따로 쓰지 않는다 (배지 제외) */
+.region, .single { font-weight: var(--fw, 400); }
 
 /* ---------- 채팅 ---------- */
 .chat { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--gap); padding: 6px; }
@@ -62,7 +64,7 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .alert, .entry, .gem, .rank { color: var(--text); }
 .alerts { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .alert { background: var(--panel); border: 3px solid var(--bc, var(--accent)); border-radius: 22px; padding: 18px 26px; text-align: center; min-width: 60%; box-shadow: 0 8px 30px rgba(0,0,0,.3); animation: inPop .45s cubic-bezier(.2,1.6,.4,1); position: relative; }
-.alert .big { font-size: 1.35em; font-weight: 900; color: var(--nc, var(--nick)); }
+.alert .big { font-size: 1.35em; color: var(--nc, var(--nick)); }
 .alert .sub { margin-top: 4px; }
 .alert .msgline { margin-top: 6px; opacity: .9; font-size: .9em; }
 .alert img.item { max-height: 90px; max-width: 160px; display: block; margin: 0 auto 8px; }
@@ -76,7 +78,7 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .dn-fit .alert.dn .emoji { font-size: calc(var(--u) * 26); margin: 0; }
 .dn-fit .alert.dn .big { font-size: calc(var(--u) * 13); line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nick); }
 .dn-fit .alert.dn .sub { font-size: calc(var(--u) * 9); margin: 0; line-height: 1.2; }
-.dn-fit .alert.dn .gemprice { font-size: calc(var(--u) * 8.5); font-weight: 800; color: var(--ink); line-height: 1.2; }
+.dn-fit .alert.dn .gemprice { font-size: calc(var(--u) * 8.5); color: var(--ink); line-height: 1.2; }
 .dn-fit .alert.dn.img-only img.item { max-height: calc(var(--u) * 55); max-width: 85%; }
 .dn-fit .alert.dn.img-only .emoji { font-size: calc(var(--u) * 40); }
 .dn-fit .alert.dn.special { border-width: calc(var(--u) * 1.2); }
@@ -105,28 +107,28 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .entry.role-vip, .entry.role-both { border-width: 3px; box-shadow: 0 0 18px var(--bc); }
 .entry div.pf, .entry .bdg:empty { display: none; } /* 프로필·배지가 없으면 자리를 비우지 않는다 */
 .entry .pf { width: 28px; height: 28px; flex: none; border-radius: 50%; object-fit: cover; }
-.entry .t { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.entry .t { min-width: 0; overflow-wrap: anywhere; }
 .entry .bdg { flex: none; display: inline-flex; align-items: center; }
 .entry.out { animation: outFade .5s forwards; }
 canvas.particles { position: absolute; inset: 0; pointer-events: none; }
 
 /* ---------- 젬 목표 ---------- */
 .gem { position: absolute; inset: 0; background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 10px 18px; display: flex; flex-direction: column; justify-content: center; }
-.gem .row { display: flex; justify-content: space-between; font-weight: 800; }
+.gem .row { display: flex; justify-content: space-between; }
 .gem .bar { height: 26px; border-radius: 13px; background: var(--track, rgba(0,0,0,.15)); overflow: hidden; margin-top: 8px; position: relative; }
 .gem .fill { height: 100%; background: var(--bar); border-radius: 13px; transition: width .8s ease; }
-.gem .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .75em; font-weight: 900; color: var(--pctc, #fff); text-shadow: var(--pcts, 0 0 3px rgba(0,0,0,.6)); }
+.gem .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .75em; color: var(--pctc, #fff); text-shadow: var(--pcts, 0 0 3px rgba(0,0,0,.6)); }
 .gem.reached { animation: glow 1s infinite alternate; }
 @keyframes glow { from { box-shadow: 0 0 6px var(--bar); } to { box-shadow: 0 0 30px var(--bar); } }
 
 /* ---------- 순위 ---------- */
 .rank { position: absolute; inset: 0; background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 12px 16px; }
-.rank h3 { margin: 0 0 8px; font-size: 1em; color: var(--ink); }
+.rank h3 { margin: 0 0 8px; font-size: 1em; font-weight: inherit; color: var(--ink); }
 .rank .r { display: flex; align-items: center; gap: 10px; padding: 5px 4px; border-radius: 10px; transition: transform .4s; }
-.rank .n { width: 28px; text-align: center; font-weight: 900; }
+.rank .n { width: 28px; text-align: center; }
 .rank .r.top1 { background: var(--r1); } .rank .r.top2 { background: var(--r2); } .rank .r.top3 { background: var(--r3); }
-.rank .nm { flex: 1; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.rank .v { font-weight: 800; color: var(--ink); }
+.rank .nm { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rank .v { color: var(--ink); }
 .rank .ch { font-size: .7em; width: 30px; text-align: right; }
 .rank .ch.up { color: var(--ink); } .rank .ch.down { opacity: .65; }
 .rank div.pf { display: none; }
@@ -149,8 +151,8 @@ canvas.particles { position: absolute; inset: 0; pointer-events: none; }
 .lucky { position: absolute; inset: 0; background: var(--panel); border: 3px solid var(--border); border-radius: calc(var(--u) * 20); padding: 0 calc(var(--u) * 20); display: flex; align-items: center; gap: calc(var(--u) * 16); }
 .lucky[hidden] { display: none; }
 .lucky .info { flex: 1; min-width: 0; }
-.lucky .mission { font-size: calc(var(--u) * 30); font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lucky .meta { font-size: calc(var(--u) * 17); font-weight: 700; line-height: 1.25; margin-top: calc(var(--u) * 4); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.lucky .time { font-size: calc(var(--u) * 44); font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lucky .mission { font-size: calc(var(--u) * 30); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lucky .meta { font-size: calc(var(--u) * 17); line-height: 1.25; margin-top: calc(var(--u) * 4); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lucky .time { font-size: calc(var(--u) * 44); color: var(--ink); font-variant-numeric: tabular-nums; }
 .lucky.hurry { border-color: #E5484D; }
 .lucky.hurry .time { font-size: calc(var(--u) * 78); line-height: 1; color: #E5484D; }

@@ -18,6 +18,12 @@ function deepMerge(base, over) {
   return out;
 }
 
+// 선물 상품 사진 주소: https 주소만 받고 뒤의 # 표시는 뗀다
+function giftImageUrl(u) {
+  const s = String(u || '').trim().replace(/^\/\//, 'https://').replace(/#.*$/, '');
+  return /^https:\/\//.test(s) ? s.slice(0, 500) : '';
+}
+
 class Studio extends EventEmitter {
   constructor(db, { appVersion = '0.0.0' } = {}) {
     super();
@@ -332,19 +338,31 @@ class Studio extends EventEmitter {
     return true;
   }
 
-  // 제페토 웹 페이지에 있는 현재 라이브 선물 목록을 선물 목록에 미리 넣는다 (이름만, 그림은 처음 받을 때 채움)
+  // 제페토 웹 페이지에 있는 현재 라이브 선물 목록을 선물 목록에 미리 넣는다. 상품 사진이 비어 있던 선물은 사진도 채운다
   mergeGiftCatalog(items) {
     const list = Array.isArray(items) ? items : [];
     const have = new Set(this.settings.knownGifts.map((g) => g.name));
     const add = [];
+    const images = new Map();
     for (const it of list.slice(0, 300)) {
       const name = String(it?.name || '').trim().slice(0, 60);
-      if (!name || have.has(name)) continue;
+      if (!name) continue;
+      const image = giftImageUrl(it.image);
+      if (image && !images.has(name)) images.set(name, image);
+      if (have.has(name)) continue;
       have.add(name);
-      add.push({ name, image: '', firstSeen: Date.now(), catalog: true });
+      add.push({ name, image, firstSeen: Date.now(), catalog: true });
     }
-    if (add.length) this.saveSetting('knownGifts', [...this.settings.knownGifts, ...add]);
+    const fill = this.settings.knownGifts.some((g) => !g.image && images.has(g.name));
+    if (add.length || fill) this.saveSetting('knownGifts', [...this.settings.knownGifts.map((g) => (!g.image && images.has(g.name) ? { ...g, image: images.get(g.name) } : g)), ...add]);
     return add.length;
+  }
+
+  // 미리보기·테스트 후원에 쓸 상품 사진이 있는 선물 (실제로 받은 선물 우선, 없으면 null)
+  sampleGift() {
+    const has = this.settings.knownGifts.filter((g) => g.image);
+    const g = has.filter((x) => !x.catalog).pop() || has[0];
+    return g ? { name: g.name, image: g.image } : null;
   }
 
   // 선물별 제페토 연출 시간(초) 저장. 0이나 빈 값이면 바로 표시
@@ -482,12 +500,14 @@ class Studio extends EventEmitter {
         p.gems = Number.isFinite(v) ? v * (p.count || 1) : 0;
         p.gemsKnown = Number.isFinite(v);
       } else p.gemsKnown = p.gems !== undefined;
+      const known = p.item && this.settings.knownGifts.find((g) => g.name === p.item);
       if (!isTest && p.item) {
-        const known = this.settings.knownGifts.find((g) => g.name === p.item);
         if (!known) this.saveSetting('knownGifts', [...this.settings.knownGifts, { name: p.item, image: p.itemImage || '', firstSeen: Date.now() }]);
         // 미리 추가해 둔 선물(그림 없음)은 처음 받을 때 그림을 채운다
         else if (!known.image && p.itemImage) this.saveSetting('knownGifts', this.settings.knownGifts.map((g) => (g.name === p.item ? { ...g, image: p.itemImage } : g)));
       }
+      // 후원 줄에서 상품 사진을 못 읽었으면 선물 목록에 저장된 사진을 쓴다
+      if (!p.itemImage && known?.image) p.itemImage = known.image;
     });
 
     // 1) 시청자 식별 및 누적 (실제 데이터만 DB에 반영)
@@ -711,6 +731,7 @@ class Studio extends EventEmitter {
       luckyDrop: this.luckyDrop.run,
       luckyDropSettings: this.settings.luckyDrop, // 프로그램 안 미리보기용
       ranking: { criterion: this.settings.ranking.criterion, top: this.rankingTop(false) },
+      sampleGift: this.sampleGift(), // 프로그램 안 미리보기용
     };
   }
 
@@ -803,6 +824,8 @@ class Studio extends EventEmitter {
     const ev = map[kind];
     if (!ev) throw new Error('알 수 없는 테스트 항목');
     const payload = { ...ev.payload };
+    // 테스트 후원도 실제 상품 사진으로 보이도록, 사진이 있는 선물로 바꿔 보낸다
+    if (ev.eventType === 'DONATION' && !this.settings.knownGifts.some((g) => g.name === payload.item && g.image)) payload.item = this.sampleGift()?.name || payload.item;
     if (roles[kind] !== undefined) payload.testRoles = roles[kind] || { vip: false, manager: false };
     return this.engine.ingest({ ...base, eventType: ev.eventType, payload });
   }

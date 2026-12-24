@@ -18,7 +18,7 @@ ${chatRow(1, '옛날채팅', '연결 전 채팅')}
 </div></div>
 <script>
 // 제페토 페이지가 채팅 행 컴포넌트에 넘기는 선물 목록(liveItems)을 흉내
-setTimeout(() => { const r = document.querySelector('[data-index="0"]'); r['__reactFiber$test'] = { child: { memoizedProps: { liveItems: { LIVE_WEBP_4: { id: 'LIVE_WEBP_4', name: '왕관', thumbnail: 'x#' }, LIVE_WEBP_CAKE: { id: 'LIVE_WEBP_CAKE', name: '케이크', thumbnail: 'y#' } } }, child: null, sibling: null } }; }, 100);
+setTimeout(() => { const r = document.querySelector('[data-index="0"]'); r['__reactFiber$test'] = { child: { memoizedProps: { liveItems: { LIVE_WEBP_4: { id: 'LIVE_WEBP_4', name: '왕관', thumbnail: 'https://asset-zepetoful.zepeto.io/crown#' }, LIVE_WEBP_CAKE: { id: 'LIVE_WEBP_CAKE', name: '케이크', thumbnail: 'y#' } } }, child: null, sibling: null } }; }, 100);
 </script>
 <div class="absolute w-full left-0 bottom-[53px]"><div class="relative w-full h-full" id="enter">${banner('연결전입장', 1)}</div></div></body></html>`;
 
@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
   console.log('CATALOG', JSON.stringify(catalog && catalog.items));
   const streamerFlags = events.filter((e) => e.eventType === 'CHAT_MESSAGE').map((e) => `${e.payload.nickname}:${Boolean(e.payload.isStreamer)}`);
   console.log(JSON.stringify(streamerFlags));
-  const ok = JSON.stringify(summary) === JSON.stringify(expect) && streamerFlags.includes('통신함 V·:true') && streamerFlags.includes('로야:false') && statuses.some((s) => s.type === 'attached') && JSON.stringify(catalog && catalog.items.map((i) => i.name)) === JSON.stringify(['왕관', '케이크']);
+  const ok = JSON.stringify(summary) === JSON.stringify(expect) && streamerFlags.includes('통신함 V·:true') && streamerFlags.includes('로야:false') && statuses.some((s) => s.type === 'attached') && JSON.stringify(catalog && catalog.items.map((i) => i.name)) === JSON.stringify(['왕관', '케이크']) && catalog.items[0].image.startsWith('https://asset-zepetoful');
   console.log(ok ? 'ZEPETO_COLLECTOR_PASS' : 'ZEPETO_COLLECTOR_FAIL');
   srv.close();
   app.exit(ok ? 0 : 1);

@@ -63,7 +63,8 @@
       const base = { userId: userIdFrom(img), profile: profileFrom(img) };
       let m;
       if ((m = text.match(re(R.giftPattern)))) {
-        const icon = q(sysRoot, R.giftIcon);
+        // 상품 사진: 규칙의 선택자로 먼저 찾고, 없으면 문구 안의 그림을 쓴다 (프로필은 문구 밖에 있다)
+        const icon = q(sysRoot, R.giftIcon) || q(q(sysRoot, R.systemText) || document.createElement('i'), 'img:not([src*="/users/"])');
         return { eventType: 'DONATION', payload: { ...base, nickname: m[1].trim(), item: m[2].trim(), count: 1, itemImage: profileFrom(icon) } };
       }
       if ((m = text.match(re(R.boostPattern)))) {

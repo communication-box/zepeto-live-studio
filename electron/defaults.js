@@ -116,6 +116,7 @@ function themeDesign(t) {
     colors: { accent: t.accent, text: t.text, nick: t.nick, panel: t.panel, border: t.border },
     font: t.font,
     fontSize: 22,
+    fontWeights: {}, // 모듈별 글씨 두께 { 모듈: 100~900 }. 없으면 400(실시간 채팅과 같은 두께)
     chat: {
       style: 'bubble', // bubble | card | simple | transparent | custom
       maxMessages: 12,
