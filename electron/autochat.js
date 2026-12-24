@@ -3,10 +3,12 @@
 // - 실제로 보내는 일(send)은 프로그램 안의 제페토 창이 맡고, 여기서는 언제·무엇을 보낼지만 정한다.
 // - 도배 방지: 메시지 사이 최소 간격, 대기열 최대 개수, 같은 시청자 재입장·재팔로우 쿨타임,
 //   연속 선물·부스트는 묶어서 한 번만 감사한다.
+// - 두 방식 중 하나만 동작한다: 이벤트에 반응(event) / 정한 시간마다 이름 없는 인삿말(timer).
 // - 테스트 이벤트는 제페토로 보내지 않고 미리보기로만 알린다.
 const { EventEmitter } = require('events');
 
 const MAX_LEN = 100; // 제페토 채팅 한 줄에 맞도록 자르는 길이
+const GREETING_GAP_MS = 120000; // 이보다 길게 끊기면 정기 인삿말 시간을 처음부터 다시 센다 (짧은 재연결은 이어서 센다)
 const PRIORITY = { DONATION: 0, BOOST: 1, FOLLOW: 2, VIEWER_JOIN: 3 };
 const KIND = { VIEWER_JOIN: 'join', BOOST: 'boost', DONATION: 'donation', FOLLOW: 'follow' };
 
@@ -43,6 +45,9 @@ class AutoChat extends EventEmitter {
     this.sending = false;
     this.timer = null;
     this.log = []; // 최근 보낸 메시지 (화면 표시용)
+    this.greetAt = 0; // 다음 정기 인삿말 시각
+    this.greetInterval = 0;
+    this.greetActiveAt = null; // 정기 인삿말을 보낼 수 있던 마지막 시각
     this.paused = ''; // 보내기에 실패해 멈춘 이유 (로그인 필요 등). 다시 켜거나 상태 확인이 성공하면 풀린다.
   }
 
@@ -55,7 +60,7 @@ class AutoChat extends EventEmitter {
     const { event: e, isTest } = ctx;
     const kind = KIND[e.eventType];
     const c = this.cfg;
-    if (!kind || !c.enabled) return;
+    if (!kind || !c.enabled || c.mode === 'timer') return;
     if (!isTest && this.hold()) return;
     const k = c[kind] || {};
     if (!k.enabled) return;
@@ -84,6 +89,29 @@ class AutoChat extends EventEmitter {
     const entry = { type: e.eventType, kind, nickname: nick, item, count, nth: Number(p.nth) || 1, isTest };
     entry.timer = setTimeout(() => this.flushPending(key), Math.max(0, Number(k.mergeSec ?? 5)) * 1000);
     this.pending.set(key, entry);
+  }
+
+  // 정기 인삿말: 1초마다 tickGreeting으로 시간이 됐는지 확인한다
+  startClock() {
+    if (this.clock) return;
+    this.clock = setInterval(() => this.tickGreeting(), 1000);
+    this.clock.unref?.();
+  }
+
+  tickGreeting() {
+    const c = this.cfg;
+    if (!c.enabled || c.mode !== 'timer') { this.greetActiveAt = null; return; }
+    if (this.paused || !this.canSend() || this.hold()) return;
+    const now = this.now();
+    const interval = Math.max(1, Number(c.timer?.intervalMin) || 10) * 60000;
+    const restart = this.greetActiveAt == null || now - this.greetActiveAt > GREETING_GAP_MS || interval !== this.greetInterval;
+    this.greetActiveAt = now;
+    this.greetInterval = interval;
+    if (restart) { this.greetAt = now + interval; return; } // 켜자마자 보내지 않고 한 주기 뒤부터
+    if (now < this.greetAt) return;
+    this.greetAt = now + interval;
+    if (this.sending || this.queue.length) return;
+    this.push({ type: 'GREETING', nickname: '', text: fill(c.timer?.text, {}) }, false);
   }
 
   cooldownOk(map, nick, minutes) {

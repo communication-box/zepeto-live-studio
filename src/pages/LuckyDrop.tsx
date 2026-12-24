@@ -49,7 +49,7 @@ export default function LuckyDropPage() {
           <p className="muted small">자유롭게 바꿔 쓰세요. 자동으로 저장되고 아래 미리보기에 바로 보입니다.</p>
         </Card>
         <Card title="진행하는 동안">
-          <Row label="자동 채팅 쉬기" hint="입장 인사·감사 메시지. 쉬는 동안의 메시지는 나중에 보내지 않음"><Toggle value={c.pauseAutoChat} onChange={(v) => set({ pauseAutoChat: v })} /></Row>
+          <Row label="자동 채팅 쉬기" hint="입장 인사·감사 메시지·정기 인삿말. 쉬는 동안의 메시지는 나중에 보내지 않음"><Toggle value={c.pauseAutoChat} onChange={(v) => set({ pauseAutoChat: v })} /></Row>
           <Row label="부스트·팔로우 알림 숨기기" hint="방송 화면 알림만 숨기고 기록은 그대로 남김"><Toggle value={c.quietAlerts} onChange={(v) => set({ quietAlerts: v })} /></Row>
           <p className="muted small">후원 알림은 계속 나옵니다. 제페토 채팅창에 뜨는 부스트·팔로우 알림은 제페토가 표시하는 것이라 숨길 수 없습니다.</p>
         </Card>

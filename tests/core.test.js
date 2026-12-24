@@ -564,6 +564,49 @@ test('자동 채팅: 스튜디오 이벤트 엔진과 연결, 방송 연결 전�
   db.close();
 });
 
+test('자동 채팅: 정기 인삿말은 정한 시간마다 한 번, 이벤트에는 반응하지 않는다', async (t) => {
+  const { ac, cfg, sent, ev, tick } = autoChatHarness(t, { mode: 'timer', timer: { intervalMin: 10, text: '{nick} 안녕하세요!' } });
+  let live = true;
+  ac.canSend = () => live;
+  const run = async (sec) => { for (let i = 0; i < sec; i++) { ac.tickGreeting(); await tick(1000); } };
+  ev('VIEWER_JOIN', { nickname: '하늘' });
+  ev('DONATION', { nickname: '별', item: 'ZOY 마이크', count: 1 });
+  await run(599);
+  assert.deepStrictEqual(sent, [], '한 주기가 지나기 전에는 보내지 않음');
+  await run(3);
+  assert.deepStrictEqual(sent, ['안녕하세요!']);
+  await run(600);
+  assert.strictEqual(sent.length, 2);
+  live = false; await run(60); live = true; // 짧은 재연결은 이어서 센다
+  await run(545);
+  assert.strictEqual(sent.length, 3);
+  live = false; await run(1200); live = true; // 오래 끊기면 처음부터
+  await run(590);
+  assert.strictEqual(sent.length, 3);
+  await run(20);
+  assert.strictEqual(sent.length, 4);
+  cfg.timer.intervalMin = 1; // 간격을 바꿔도 바로 보내지 않는다
+  await run(30);
+  assert.strictEqual(sent.length, 4);
+  cfg.timer.text = ' ';
+  await run(120);
+  assert.strictEqual(sent.length, 4, '빈 문구는 보내지 않음');
+});
+
+test('자동 채팅: 예전 설정은 시청자 반응 방식으로 유지되고, 방식을 바꾸면 기다리던 메시지를 버린다', async () => {
+  const { db, studio } = await setup();
+  const { mode, timer, ...old } = studio.settings.autoChat;
+  studio.db.run('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', ['autoChat', JSON.stringify({ ...old, enabled: true })]);
+  studio.settings = studio.loadSettings();
+  assert.strictEqual(studio.settings.autoChat.mode, 'event');
+  assert.strictEqual(studio.settings.autoChat.timer.intervalMin, 10);
+  studio.engine.ingest({ eventType: 'BOOST', source: 'zepeto-web', payload: { nickname: '달' } });
+  assert.strictEqual(studio.autoChat.pending.size, 1);
+  studio.patchSettings({ autoChat: { mode: 'timer' } });
+  assert.strictEqual(studio.autoChat.pending.size, 0);
+  db.close();
+});
+
 test('자동 채팅: N번째 부스트 문구', async (t) => {
   const { sent, ev, tick } = autoChatHarness(t, { minIntervalSec: 1 });
   ev('BOOST', { nickname: '달', nth: 1 });

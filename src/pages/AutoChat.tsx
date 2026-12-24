@@ -3,7 +3,7 @@ import { useStore, patch, call, safe, fmtTime } from '../api';
 import { Card, Row, Toggle, Num, Select, Text } from '../ui';
 
 const STATUS_LABEL: Record<string, string> = { sent: '보냄', failed: '실패', skipped: '건너뜀', dropped: '건너뜀', preview: '테스트' };
-const TYPE_LABEL: Record<string, string> = { VIEWER_JOIN: '입장', BOOST: '부스트', DONATION: '후원', FOLLOW: '팔로우', MANUAL: '직접 전송' };
+const TYPE_LABEL: Record<string, string> = { VIEWER_JOIN: '입장', BOOST: '부스트', DONATION: '후원', FOLLOW: '팔로우', GREETING: '정기 인삿말', MANUAL: '직접 전송' };
 
 function useAutoChatLog() {
   const [log, setLog] = useState<any[]>([]);
@@ -26,6 +26,7 @@ export default function AutoChatPage() {
   const auto = s.collector?.streamerNick || s.collector?.lastStreamer || '';
   const me = a.myNickname || auto;
   const resting = st.luckyDrop && !st.luckyDrop.ended && s.luckyDrop.pauseAutoChat;
+  const timer = a.mode === 'timer';
   const ready = ac.checked && ac.inputFound && !ac.reason;
 
   return (
@@ -33,7 +34,7 @@ export default function AutoChatPage() {
       <div className="page-head">
         <div>
           <h2>자동 채팅</h2>
-          <p className="muted">목소리를 내지 않는 방송이나 방송에 집중하느라 채팅을 못 칠 때, 입장 인사와 부스트·후원·팔로우 감사 메시지를 스트리머 계정으로 제페토 채팅에 자동으로 보냅니다.</p>
+          <p className="muted">목소리를 내지 않는 방송이나 방송에 집중하느라 채팅을 못 칠 때, 입장 인사·감사 메시지나 정기 인삿말을 스트리머 계정으로 제페토 채팅에 자동으로 보냅니다.</p>
         </div>
         <div className="head-right">
           <span className="muted">자동 채팅 사용</span>
@@ -72,6 +73,18 @@ export default function AutoChatPage() {
           </div>
         </Card>
 
+        <Card title="3. 자동 채팅 방식">
+          <Row label="방식" hint="둘 중 하나만 동작합니다"><Select value={a.mode} onChange={(v) => set({ mode: v })} options={[['event', '시청자 반응 (입장 인사·감사 메시지)'], ['timer', '정기 인삿말 (정한 시간마다 한 번)']]} /></Row>
+          <p className="muted small">두 방식 모두 제페토가 공식으로 제공하는 기능이 아닙니다. 제페토 이용약관의 자동화 수단 금지 항목에 해당할 수 있고, 불이익은 메시지를 보내는 스트리머 계정이 받을 수 있으니 확인하고 사용하세요.</p>
+          {timer && <>
+            <Row label="보내는 간격(분)" hint="켜거나 간격을 바꾸면 이 시간이 지난 뒤 처음 보냄"><Num value={a.timer.intervalMin} min={1} max={120} onChange={(v) => ev('timer', { intervalMin: v })} /></Row>
+            <Row label="인삿말" hint="한 줄, 100자까지"><Text value={a.timer.text} onChange={(v) => ev('timer', { text: v })} /></Row>
+            {!a.timer.text.trim() && <div className="warnbox small">인삿말이 비어 있어 보내지 않습니다.</div>}
+            <p className="muted small">시청자 이름 없이 이 문구만 보냅니다. 입장 인사와 부스트·후원·팔로우 감사 메시지는 보내지 않습니다. 방송에 연결되어 있을 때만 보내고, 제페토 창 입력창에 쓰던 글이 있으면 그 차례는 건너뜁니다.</p>
+          </>}
+        </Card>
+
+        {!timer && <>
         <Card title="기본 설정">
           <Row label="메시지 사이 최소 간격(초)" hint="너무 짧으면 도배로 보일 수 있어요"><Num value={a.minIntervalSec} min={1} max={30} onChange={(v) => set({ minIntervalSec: v })} /></Row>
           <Row label="대기 메시지 최대 개수" hint="넘치면 입장 인사부터 건너뜀"><Num value={a.maxQueue} min={1} max={20} onChange={(v) => set({ maxQueue: v })} /></Row>
@@ -111,6 +124,7 @@ export default function AutoChatPage() {
             <button onClick={() => safe(call('test:run', 'follow'))}>팔로우</button>
           </div>
         </Card>
+        </>}
       </div>
 
       <Card title="최근 자동 채팅">

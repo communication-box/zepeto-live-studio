@@ -571,6 +571,7 @@ app.whenReady().then(async () => {
   studio.engine.on('moduleError', (err) => send('moduleError', err));
   studio.engine.on('notice', (msg) => send('notice', msg));
   studio.autoChat.sender = sendZepetoChat;
+  studio.autoChat.startClock();
   studio.autoChat.on('log', (item) => send('autoChat', item));
 
   ipc();

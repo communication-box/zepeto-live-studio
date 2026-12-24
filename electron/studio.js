@@ -168,11 +168,12 @@ class Studio extends EventEmitter {
   }
 
   saveSetting(key, value) {
+    const prev = this.settings[key];
     this.settings[key] = value;
     this.db.run('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', [key, JSON.stringify(value)]);
     if (key === 'autoChat' && this.autoChat) {
-      if (!value.enabled) this.autoChat.reset();
-      else this.autoChat.resume(); // 다시 켜거나 설정을 고치면 멈췄던 자동 채팅을 다시 시도한다
+      if (!value.enabled || value.mode !== prev?.mode) this.autoChat.reset(); // 끄거나 방식을 바꾸면 기다리던 메시지를 버린다
+      if (value.enabled) this.autoChat.resume(); // 다시 켜거나 설정을 고치면 멈췄던 자동 채팅을 다시 시도한다
     }
     this.emit('state');
   }

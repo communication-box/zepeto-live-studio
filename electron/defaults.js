@@ -224,6 +224,8 @@ const DEFAULT_SETTINGS = {
   // 자동 채팅: 스트리머 본인 계정으로 제페토 채팅에 인사·감사 메시지를 보낸다 (기본은 꺼짐)
   autoChat: {
     enabled: false,
+    mode: 'event', // event: 입장·부스트·후원·팔로우에 반응 | timer: 정한 시간마다 인삿말만 보냄
+    timer: { intervalMin: 10, text: '어서 오세요! 편하게 채팅하며 놀다 가세요 😊' },
     minIntervalSec: 3, // 메시지 사이 최소 간격
     maxQueue: 5, // 보내지 못하고 기다리는 메시지 최대 개수 (넘치면 입장 인사부터 건너뜀)
     myNickname: '', // 비워 두면 연결한 방송의 스트리머 이름을 사용
