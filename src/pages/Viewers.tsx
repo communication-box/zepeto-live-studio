@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore, call, safe, patch, fmtTime, ROLE_LABEL, toast } from '../api';
-import { Card, Row, Color, Select, Text, AssetPick, Toggle } from '../ui';
+import { Card, Row, Color, Select, Text, AssetPick, Toggle, badgeInk } from '../ui';
 import { setDesign } from './Chat';
 
 const roleOf = (v: any) => (v.is_vip && v.is_manager ? 'both' : v.is_vip ? 'vip' : v.is_manager ? 'manager' : 'normal');
@@ -26,7 +26,7 @@ function RoleDesign({ role }: { role: 'vip' | 'manager' }) {
       <Row label="배지 표시 순서" hint="두 역할을 모두 가진 경우">
         <Select value={d.roles.badgeOrder.join(',')} onChange={(v) => setDesign({ roles: { badgeOrder: v.split(',') } })} options={[['manager,vip', '매니저 → VIP'], ['vip,manager', 'VIP → 매니저']]} />
       </Row>
-      <div className="badge-demo"><span className="badge" style={{ background: r.color }}>{r.badge}</span><b style={{ color: r.nickColor }}>예시닉네임</b> 안녕하세요!</div>
+      <div className="badge-demo"><span className="badge" style={{ background: r.color, color: badgeInk(r.color) }}>{r.badge}</span><b style={{ color: r.nickColor }}>예시닉네임</b> 안녕하세요!</div>
       <p className="muted small">이 역할은 Ctrl+S Live Supporter 안에서만 쓰는 분류이며, 제페토 계정의 공식 {ROLE_LABEL[role]} 권한과는 관계가 없습니다.</p>
       {role === 'manager' && <>
         <h4>제페토 공식 매니저 표시</h4>

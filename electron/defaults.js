@@ -8,6 +8,7 @@ const MODULES = [
   { id: 'ranking', name: '시청자 참여 순위', path: 'ranking' },
   { id: 'vip', name: 'VIP 시청자', path: 'vip' },
   { id: 'manager', name: '매니저', path: 'manager' },
+  { id: 'luckyDrop', name: '럭키드롭', path: 'lucky-drop' },
 ];
 
 // VIP 후원 효과 15종: 후원 알림 주변을 꾸미는 작은 입자 장식 (overlay/vipfx.js에서 캔버스로 그린다)
@@ -72,6 +73,43 @@ const THEMES = {
   },
 };
 
+// 색깔별 파스텔 테마: 색만 바꾸고 글꼴은 지금 쓰는 것을 유지한다 (font 없음).
+// [아이디, 이름, 색상(0~360), 채도, 파스텔 강조색 밝기]
+const HUES = [
+  ['red', '빨강', 4, 85, 80], ['orange', '주황', 25, 92, 78], ['yellow', '노랑', 46, 90, 74], ['lime', '연두', 88, 55, 75],
+  ['green', '초록', 140, 42, 74], ['mint', '민트', 168, 48, 74], ['sky', '하늘', 198, 78, 78], ['blueSoft', '파랑', 217, 85, 80],
+  ['navy', '남색', 230, 45, 74], ['purple', '보라', 275, 65, 82], ['lavender', '라벤더', 250, 72, 85], ['pinkSoft', '핑크', 338, 82, 84],
+  ['brown', '갈색', 26, 38, 74], ['gray', '회색', 220, 10, 78],
+];
+function hsl(h, s, l) {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+// 배경에서 잘 읽힐 때까지 밝기를 조절한 색
+function readable(h, s, l, bg, ratio, step) {
+  while (l > 4 && l < 96 && contrast(hsl(h, s, l), bg) < ratio) l += step;
+  return hsl(h, s, l);
+}
+const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+for (const [id, name, h, s, l] of HUES) {
+  const soft = Math.min(s, 45), mate = (h + 35) % 360; // 매니저는 옆 색으로 구분
+  const paper = hsl(h, Math.min(s, 70), 97), night = hsl(h, Math.min(s, 22), 21);
+  THEMES[id] = {
+    name, group: 'light', accent: hsl(h, s, l), bg: hsl(h, s, 94), text: hsl(h, Math.min(s, 28), 27), nick: readable(h, soft, 46, paper, 4.6, -1),
+    panel: rgba(paper, 0.92), border: hsl(h, s, Math.min(90, l + 7)), pct: hsl(h, Math.min(s, 28), 27),
+    vip: hsl(h, s, l), vipNick: readable(h, soft, 42, paper, 4.6, -1), manager: hsl(mate, soft, 78), managerNick: readable(mate, soft, 42, paper, 4.6, -1),
+  };
+  THEMES[id].ink = THEMES[id].nick; // 연한 강조색으로 글자를 쓰면 안 보이므로 숫자·제목은 진한 색으로
+  THEMES[id + 'Dark'] = {
+    name: `${name} 다크`, group: 'dark', accent: hsl(h, s, l), bg: night, text: hsl(h, soft, 94), nick: hsl(h, s, Math.max(l, 82)),
+    panel: rgba(night, 0.88), border: hsl(h, Math.min(s, 35), 52), pct: night, track: readable(h, Math.min(s, 18), 62, night, 4.6, 1),
+    vip: hsl(h, s, l), manager: hsl(mate, soft, 80),
+  };
+}
+
 function themeDesign(t) {
   return {
     themeId: null,
@@ -97,8 +135,8 @@ function themeDesign(t) {
       badgePos: 'above', // above: VIP·매니저 배지를 말풍선 위에 작게 | inline: 닉네임 앞
     },
     roles: {
-      vip: { badge: 'VIP', color: t.vip, nickColor: t.vip, border: t.vip, effect: 'sparkle', welcome: '{nick}님이 입장하셨습니다!', sound: '' },
-      manager: { badge: '매니저', color: t.manager, nickColor: t.manager, border: t.manager, effect: 'none', welcome: '{nick}님이 입장하셨습니다', sound: '' },
+      vip: { badge: 'VIP', color: t.vip, nickColor: t.vipNick || t.vip, border: t.vip, effect: 'sparkle', welcome: '{nick}님이 입장하셨습니다!', sound: '' },
+      manager: { badge: '매니저', color: t.manager, nickColor: t.managerNick || t.manager, border: t.manager, effect: 'none', welcome: '{nick}님이 입장하셨습니다', sound: '' },
       both: { entryPriority: 'vip' }, // VIP+매니저일 때 우선 적용할 입장 연출
       zepetoManager: { show: true, badge: '매니저', color: '#3458B8' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
       badgeOrder: ['manager', 'vip'],
@@ -129,6 +167,7 @@ const VERTICAL_LAYOUT = {
     mod('m-entry', 'entry', 40, 210, 640, 240),
     mod('m-boost', 'boost', 40, 470, 640, 180),
     mod('m-rank', 'ranking', 700, 210, 340, 440),
+    mod('m-lucky', 'luckyDrop', 40, 40, 1000, 150),
   ],
 };
 
@@ -180,6 +219,8 @@ const DEFAULT_SETTINGS = {
     lastStreamer: '',
   },
   updates: { auto: true, channel: 'latest' },
+  // 럭키드롭 안내판: 스트리머가 직접 입력하고 시작한다 (제페토의 럭키드롭과 연결되지 않음)
+  luckyDrop: { mission: '', seconds: 180, gems: 0, winners: 0, notice: '이모지·ㄷㄱㄷㄱ 도배는 채팅이 숨겨질 수 있어요', endTitle: '럭키드롭 추첨 중!', endText: '결과는 제페토에서 확인하세요', pauseAutoChat: true, quietAlerts: true },
   // 자동 채팅: 스트리머 본인 계정으로 제페토 채팅에 인사·감사 메시지를 보낸다 (기본은 꺼짐)
   autoChat: {
     enabled: false,
@@ -193,4 +234,4 @@ const DEFAULT_SETTINGS = {
   },
 };
 
-module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT, toVerticalLayout, isVerticalLayout, VIP_FX };
+module.exports = { MODULES, THEMES, themeDesign, DEFAULT_SETTINGS, VERTICAL_LAYOUT, toVerticalLayout, isVerticalLayout, VIP_FX, contrast };

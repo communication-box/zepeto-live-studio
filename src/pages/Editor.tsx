@@ -5,7 +5,7 @@ import { Row, Color, Num, Select, Text, Toggle, AssetPick, UrlBox, FontSelect } 
 type El = any;
 const uid = () => 'e' + Math.random().toString(36).slice(2, 9);
 // 편집기 모듈 상자 색: 프로그램 메인 블루 계열에서 서로 구분되는 톤
-const MOD_COLOR: Record<string, string> = { chat: '#648FF5', donation: '#3458B8', gemGoal: '#4A7BE0', entry: '#7E9BF2', boost: '#93B4FA', ranking: '#2E4C9E', vip: '#A9C7FF', manager: '#1F3A85' };
+const MOD_COLOR: Record<string, string> = { chat: '#648FF5', donation: '#3458B8', gemGoal: '#4A7BE0', entry: '#7E9BF2', boost: '#93B4FA', ranking: '#2E4C9E', vip: '#A9C7FF', manager: '#1F3A85', luckyDrop: '#5C6BD8' };
 const RES: [string, string][] = [['1080x1920', '1080 × 1920 (제페토 9:16)'], ['720x1280', '720 × 1280 (9:16)'], ['1920x1080', '1920 × 1080 (가로)'], ['1280x720', '1280 × 720 (가로)'], ['custom', '사용자 지정']];
 
 export default function Editor() {

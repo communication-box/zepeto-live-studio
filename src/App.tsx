@@ -10,11 +10,12 @@ import Themes from './pages/Themes';
 import Stats from './pages/Stats';
 import Settings from './pages/Settings';
 import VipFxPage from './pages/VipFx';
+import LuckyDropPage from './pages/LuckyDrop';
 import AutoChatPage from './pages/AutoChat';
 
 // 메뉴는 하는 일별로 묶는다
 const MENU_GROUPS: [string, [string, string, string][]][] = [
-  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['stats', '방송 통계', '▤']]],
+  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['lucky', '럭키드롭', '♣'], ['stats', '방송 통계', '▤']]],
   ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛']]],
   ['시청자 · VIP', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]],
   ['꾸미기', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
@@ -60,7 +61,7 @@ export default function App() {
   const go = (p: string) => setPage(p);
 
   const body = {
-    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
+    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, lucky: <LuckyDropPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
     entry: <EntryPage />, boost: <BoostPage />, ranking: <RankingPage />, vip: <Viewers fixedRole="vip" />, manager: <Viewers fixedRole="manager" />,
     viewers: <Viewers />, editor: <Editor />, themes: <Themes />, stats: <Stats />, settings: <Settings />,
   }[page];
@@ -93,7 +94,7 @@ export default function App() {
           {settings.testMode && <span className="pill warn">테스트 모드: OBS에 테스트 이벤트 출력 중</span>}
         </header>
         <UpdateBanner />
-        {st.lastError && <div className="banner err">{st.lastError}</div>}
+        {st.lastError && <div className="banner err">{st.lastError}<span className="spacer" /><button onClick={() => safe(call('status:dismiss'))}>닫기</button></div>}
         <div className="content">{body}</div>
       </main>
       <div className="toasts">{toasts.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.m}</div>)}</div>

@@ -7,6 +7,12 @@ export const FONT_OPTIONS: [string, string][] = [
   ['"Nanum Pen Script", "Malgun Gothic", cursive', '나눔손글씨 펜'], ['"Jua", "Malgun Gothic", sans-serif', '주아'], ['"Nanum Myeongjo", serif', '나눔명조'], ['"Consolas", "Malgun Gothic", monospace', '고정폭'],
 ];
 
+// 연한 배지에는 진한 글자 (오버레이와 같은 규칙)
+export const badgeInk = (hex: string) => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  return m && parseInt(m[1], 16) * 0.299 + parseInt(m[2], 16) * 0.587 + parseInt(m[3], 16) * 0.114 > 150 ? '#3a3a4a' : '#ffffff';
+};
+
 export const Card = ({ title, children, right }: { title?: string; children: any; right?: any }) => (
   <section className="card">
     {title && <header><h3>{title}</h3>{right}</header>}
@@ -117,10 +123,19 @@ export function ModuleColors({ id, fields, children }: { id: string; fields: [st
   const d = useStore((s) => s.settings.design);
   const own = d.moduleThemes?.[id]?.colors || {};
   const value = (k: string) => own[k] ?? d.colors[k] ?? EXTRA_COLOR[k] ?? '';
-  const set = (k: string, v: string) => patch({ design: { moduleThemes: { [id]: { colors: { [k]: v } } } } });
+  const set = (k: string, v: string) => patch({ design: { moduleThemes: { [id]: { colors: { [k]: v, ...(k === 'accent' ? { ink: v } : {}) } } } } });
+  const init = useStore((s) => s.init);
   const custom = Object.keys(own).length > 0;
   return (
     <Card title="색상" right={custom && <button className="ghost" onClick={() => safe(call('design:resetModuleColors', id), '테마 기본 색으로 되돌렸습니다')}>테마 색으로 되돌리기</button>}>
+      <p className="muted small">색 테마를 누르면 이 모듈의 색이 한 번에 맞춰집니다.</p>
+      {['light', 'dark'].map((g) => (
+        <div key={g} className="hues">
+          {Object.keys(init.themes).filter((t) => init.themeInfo[t].group === g).map((t) => (
+            <button key={t} type="button" title={init.themes[t]} aria-label={init.themes[t]} className={d.moduleThemes?.[id]?.themeId === t ? 'active' : ''} style={{ background: init.themeInfo[t].swatch[g === 'dark' ? 0 : 1], borderColor: init.themeInfo[t].swatch[1] }} onClick={() => safe(call('theme:apply', t, id), `${init.themes[t]} 색을 적용했습니다`)} />
+          ))}
+        </div>
+      ))}
       {fields.map(([k, label, hint]) => <Row key={k} label={label} hint={hint}><Color value={value(k)} onChange={(v) => set(k, v)} /></Row>)}
       {children}
       <p className="muted small">여기서 바꾼 색은 이 모듈에만 적용됩니다. 테마 관리에서 전체 테마를 적용하면 테마 색으로 다시 맞춰집니다.</p>

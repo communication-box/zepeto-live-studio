@@ -126,7 +126,7 @@ test('저장된 가로 배치는 업데이트 후 한 번만 9:16 세로 기본 
   for (const e of L.elements) assert.ok(e.x >= 0 && e.y >= 0 && e.x + e.w <= 1080 && e.y + e.h <= 1920, `${e.id} 화면 밖`);
   assert.strictEqual(L.elements.find((e) => e.module === 'chat').y, 1140);
   assert.ok(L.elements.some((e) => e.id === 't1'), '직접 추가한 요소 유지');
-  assert.strictEqual(L.elements.filter((e) => e.type === 'module').length, 6, '빠진 모듈은 기본 위치로 추가');
+  assert.strictEqual(L.elements.filter((e) => e.type === 'module').length, 7, '빠진 모듈은 기본 위치로 추가');
   // 이후 사용자가 바꾼 배치는 다시 덮어쓰지 않는다
   s2.saveSetting('layout', { ...L, elements: L.elements.map((e) => (e.module === 'chat' ? { ...e, x: 300 } : e)) });
   db2.close();
@@ -609,5 +609,88 @@ test('자동 채팅: "스트리머" 배지 채팅으로 본인 닉네임을 알�
   t.mock.timers.tick(5000); await flush(); await flush();
   assert.deepStrictEqual(sent, ['루나토끼님 어서오세요! 반가워요 😊']);
   studio.patchSettings({ autoChat: { enabled: false } });
+  db.close();
+});
+
+// ---------- 럭키드롭 · 안내 문구 ----------
+test('럭키드롭: 진행 중에는 자동 채팅과 부스트·팔로우 알림을 쉬고, 끝나면 돌아온다', async (t) => {
+  const { db, studio, out } = await setup();
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 3_000_000 });
+  const sent = [];
+  studio.autoChat.sender = async (text) => { sent.push(text); return { ok: true }; };
+  studio.status.broadcast = 'connected';
+  studio.status.zepetoWindow = true;
+  studio.startSession();
+  studio.patchSettings({ autoChat: { enabled: true } });
+  assert.throws(() => studio.startLuckyDrop(), /미션/);
+  studio.patchSettings({ luckyDrop: { mission: '팔로우하기', seconds: 60 } });
+  const ev = (eventType, nickname) => studio.engine.ingest({ eventType, source: 'zepeto-web', payload: { nickname } });
+  ev('BOOST', '전'); // 묶는 중이던 감사 메시지도 버린다
+  studio.startLuckyDrop();
+  out.length = 0;
+  ev('BOOST', '가'); ev('FOLLOW', '나'); ev('DONATION', '다');
+  t.mock.timers.tick(20000); await flush();
+  assert.deepStrictEqual(sent, []);
+  assert.ok(!out.some((m) => m.module === 'entry'), '알림 숨김');
+  assert.ok(out.some((m) => m.module === 'donation'), '후원 알림은 유지');
+  assert.strictEqual(db.all("SELECT * FROM events WHERE type='FOLLOW'").length, 1, '기록은 남김');
+  studio.luckyDrop.adjust(10);
+  t.mock.timers.tick(45000);
+  assert.ok(studio.luckyDrop.active);
+  t.mock.timers.tick(5000);
+  assert.strictEqual(studio.overlayState().luckyDrop.ended, true);
+  out.length = 0;
+  ev('FOLLOW', '라');
+  t.mock.timers.tick(3000); await flush();
+  assert.deepStrictEqual(sent, ['라님 팔로우 감사합니다! 💕']);
+  assert.ok(out.some((m) => m.module === 'entry'));
+  t.mock.timers.tick(8000);
+  assert.strictEqual(studio.status.luckyDrop, null);
+  studio.patchSettings({ autoChat: { enabled: false } });
+  db.close();
+});
+
+test('럭키드롭: 저장된 배치에 안내판을 한 번만 추가한다', async () => {
+  const { db, studio } = await setup();
+  const without = (L) => ({ ...L, elements: L.elements.filter((e) => e.module !== 'luckyDrop') });
+  studio.saveSetting('layout', without(studio.settings.layout));
+  db.run("DELETE FROM settings WHERE key='__luckyDropLayout'");
+  const s2 = new Studio(db);
+  assert.strictEqual(s2.settings.layout.elements.filter((e) => e.module === 'luckyDrop').length, 1);
+  s2.saveSetting('layout', without(s2.settings.layout));
+  assert.ok(!new Studio(db).settings.layout.elements.some((e) => e.module === 'luckyDrop'), '직접 지우면 다시 넣지 않음');
+  db.close();
+});
+
+test('조용한 방송 안내만 지우고 다른 오류는 남긴다', () => {
+  const { QUIET_FIRST, QUIET_CHAT, clearQuietNotice } = require('../electron/notices');
+  for (const m of [QUIET_FIRST, QUIET_CHAT]) {
+    const st = { lastError: m };
+    assert.ok(clearQuietNotice(st));
+    assert.strictEqual(st.lastError, '');
+  }
+  const st = { lastError: '제페토 페이지를 열지 못했습니다' };
+  assert.ok(!clearQuietNotice(st));
+  assert.strictEqual(st.lastError, '제페토 페이지를 열지 못했습니다');
+});
+
+test('색깔별 테마: 글자가 잘 읽히고, 적용해도 글꼴은 유지된다', async () => {
+  const { THEMES, contrast } = require('../electron/defaults');
+  const ids = Object.keys(THEMES).filter((k) => !THEMES[k].font);
+  assert.strictEqual(ids.length, 28);
+  for (const id of ids) {
+    const t = THEMES[id], bg = t.group === 'dark' ? t.bg : '#ffffff', nicks = [t.nick, t.vipNick || t.vip, t.managerNick || t.manager, t.ink || t.accent];
+    assert.ok(contrast(t.text, bg) >= 7, `${id} 글자`);
+    for (const c of nicks) assert.ok(contrast(c, bg) >= 4.5, `${id} 닉네임·숫자`);
+    assert.ok(contrast(t.vip, '#3a3a4a') >= 4.5 && contrast(t.manager, '#3a3a4a') >= 4.5 && contrast(t.pct, t.accent) >= 4.5 && (!t.track || contrast(t.pct, t.track) >= 4.5), `${id} 배지`);
+  }
+  const { db, studio } = await setup();
+  studio.patchSettings({ design: { font: '"Jua"' } });
+  studio.applyTheme('greenDark');
+  assert.strictEqual(studio.settings.design.font, '"Jua"');
+  assert.strictEqual(studio.settings.design.colors.accent, THEMES.greenDark.accent);
+  studio.applyTheme('red', 'gemGoal');
+  assert.strictEqual(studio.settings.design.moduleThemes.gemGoal.colors.bar, THEMES.red.accent);
+  assert.strictEqual(studio.settings.design.colors.accent, THEMES.greenDark.accent, '다른 모듈은 그대로');
   db.close();
 });

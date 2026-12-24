@@ -24,13 +24,15 @@ class AutoChat extends EventEmitter {
    * @param {() => object} o.settings 현재 autoChat 설정
    * @param {() => string} o.myNickname 스트리머 본인 닉네임 (본인 이벤트에는 반응하지 않음)
    * @param {() => boolean} o.canSend 지금 제페토로 보낼 수 있는 상태인지 (방송 연결됨 등)
+   * @param {() => boolean} [o.hold] 잠시 쉬는 중인지
    * @param {() => number} [o.now]
    */
-  constructor({ settings, myNickname = () => '', canSend = () => true, now = () => Date.now() }) {
+  constructor({ settings, myNickname = () => '', canSend = () => true, hold = () => false, now = () => Date.now() }) {
     super();
     this.settings = settings;
     this.myNickname = myNickname;
     this.canSend = canSend;
+    this.hold = hold; // true면 새 메시지를 만들지 않는다 (럭키드롭 진행 중)
     this.now = now;
     this.sender = null; // async (text) => ({ ok, reason })
     this.queue = []; // { text, type, nickname, at }
@@ -54,6 +56,7 @@ class AutoChat extends EventEmitter {
     const kind = KIND[e.eventType];
     const c = this.cfg;
     if (!kind || !c.enabled) return;
+    if (!isTest && this.hold()) return;
     const k = c[kind] || {};
     if (!k.enabled) return;
     const p = e.payload || {};

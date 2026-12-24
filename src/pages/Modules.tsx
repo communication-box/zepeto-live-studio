@@ -143,7 +143,7 @@ export function EntryPage() {
         </Card>
         <ModuleColors id="entry" fields={[['panel', '배경'], ['border', '테두리', '일반 시청자'], ['text', '글자']]} />
         <Card title="미리보기">
-          <Preview path="entry" height={240} />
+          <Preview path="entry" height={210} />
           <div className="btn-grid">{['join', 'vipJoin', 'managerJoin', 'bothJoin'].map((k, i) => <button key={k} onClick={() => safe(call('test:run', k))}>{['일반', 'VIP', '매니저', 'VIP+매니저'][i]} 입장</button>)}</div>
         </Card>
         {(['vip', 'manager'] as const).map((r) => (

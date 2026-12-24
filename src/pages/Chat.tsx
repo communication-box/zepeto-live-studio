@@ -51,7 +51,7 @@ export default function ChatPage() {
           <ModuleColors id="chat" fields={[['panel', '말풍선 배경'], ['border', '테두리'], ['nick', '닉네임'], ['text', '채팅 글자'], ['accent', '프로필 기본 원']]} />
         </div>
         <div className="col">
-          <Card title="미리보기 (대시보드의 테스트 버튼으로 채팅을 보내 보세요)"><Preview path="chat" height={360} /></Card>
+          <Card title="미리보기 (예시 채팅이며, 실제 채팅이 오면 바뀝니다)"><Preview path="chat" height={360} /></Card>
           <Card title="표시 설정">
             <Row label="최대 표시 메시지 수"><Num value={c.maxMessages} min={1} max={50} onChange={(v) => setC('maxMessages', v)} /></Row>
             <Row label="메시지 유지 시간(초)" hint="0이면 계속 표시"><Num value={c.holdSeconds} min={0} max={120} onChange={(v) => setC('holdSeconds', v)} /></Row>

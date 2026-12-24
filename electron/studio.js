@@ -2,6 +2,7 @@
 const { EventEmitter } = require('events');
 const { EventEngine } = require('./engine');
 const { AutoChat } = require('./autochat');
+const { LuckyDrop } = require('./luckydrop');
 
 // "부스트" 또는 "2번째 부스트"
 const boostKind = (p) => (Number(p.nth) > 1 ? `${Number(p.nth)}번째 부스트` : '부스트');
@@ -28,6 +29,7 @@ class Studio extends EventEmitter {
     this.migrateBlueColors();
     this.migrateWelcomeText();
     this.migrateZepetoManagerBadge();
+    this.migrateLuckyDropLayout();
     this.sessionId = null;
     this.rankReal = new Map();
     this.rankTest = new Map();
@@ -48,9 +50,17 @@ class Studio extends EventEmitter {
       overlayClients: 0,
       lastError: '',
       lastChatAt: 0,
+      luckyDrop: null, // 진행 중인 럭키드롭 안내
       autoChat: { checked: false, loggedIn: null, inputFound: null, reason: '', paused: '' }, // 자동 채팅 전송 상태
     };
+    this.luckyDrop = new LuckyDrop();
+    this.luckyDrop.on('change', () => {
+      this.status.luckyDrop = this.luckyDrop.run;
+      this.emit('state');
+      this.emit('status');
+    });
     this.autoChat = new AutoChat({
+      hold: () => this.luckyDrop.active && this.settings.luckyDrop.pauseAutoChat,
       settings: () => this.settings.autoChat,
       myNickname: () => this.myNickname(),
       canSend: () => this.status.broadcast === 'connected' && this.status.zepetoWindow,
@@ -127,6 +137,29 @@ class Studio extends EventEmitter {
     this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__zmBadgeV2','1')");
   }
 
+  // 0.3.1: 저장해 둔 배치에 럭키드롭 안내판을 한 번만 추가한다 (직접 지우면 다시 넣지 않음)
+  migrateLuckyDropLayout() {
+    if (this.db.get("SELECT value FROM settings WHERE key='__luckyDropLayout'")) return;
+    const L = this.settings.layout;
+    if (this.db.get("SELECT value FROM settings WHERE key='layout'") && !L.elements.some((e) => e.module === 'luckyDrop')) {
+      const el = DEFAULT_SETTINGS.layout.elements.find((e) => e.module === 'luckyDrop');
+      const k = Math.min(L.width / DEFAULT_SETTINGS.layout.width, L.height / DEFAULT_SETTINGS.layout.height);
+      const w = Math.round(el.w * k);
+      this.saveSetting('layout', { ...L, elements: [...L.elements, { ...el, x: Math.round((L.width - w) / 2), y: Math.round(el.y * k), w, h: Math.round(el.h * k) }] });
+    }
+    this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('__luckyDropLayout','1')");
+  }
+
+  startLuckyDrop() {
+    this.luckyDrop.start(this.settings.luckyDrop);
+    if (this.settings.luckyDrop.pauseAutoChat) this.autoChat.reset(); // 기다리던 자동 메시지도 버린다
+  }
+
+  // 럭키드롭 중에는 부스트·팔로우 알림을 방송 화면에 띄우지 않는다 (기록은 남긴다)
+  alertsQuiet(isTest) {
+    return !isTest && this.luckyDrop.active && this.settings.luckyDrop.quietAlerts;
+  }
+
   // 한 모듈의 개별 색상을 지워 전체 테마 색으로 되돌린다
   resetModuleColors(moduleId) {
     const mt = { ...(this.settings.design.moduleThemes || {}) };
@@ -157,6 +190,8 @@ class Studio extends EventEmitter {
     if (!t) throw new Error('존재하지 않는 테마입니다');
     const d = themeDesign(t);
     d.themeId = themeId;
+    // ink: 강조색으로 쓰는 글자(순위 점수·젬 가격·남은 시간), pct·track: 젬 목표 진행률 숫자와 바 배경
+    d.colors = { ...d.colors, ink: t.ink || t.accent, pct: t.pct || '#ffffff', track: t.track || 'rgba(0,0,0,0.15)' };
     if (!moduleId) {
       // 사용자 지정 문구와 수치는 유지하고 색상/글꼴/역할 색상만 변경
       const cur = this.settings.design;
@@ -168,7 +203,7 @@ class Studio extends EventEmitter {
       this.saveSetting('design', next);
     } else {
       // 개별 모듈만 테마 변경
-      const overrides = { ...(this.settings.design.moduleThemes || {}), [moduleId]: { colors: d.colors, font: d.font, themeId } };
+      const overrides = { ...(this.settings.design.moduleThemes || {}), [moduleId]: { colors: moduleId === 'gemGoal' ? { ...d.colors, bar: t.accent } : d.colors, font: d.font, themeId } };
       this.saveSetting('design', { ...this.settings.design, moduleThemes: overrides });
     }
   }
@@ -571,7 +606,7 @@ class Studio extends EventEmitter {
     // 7) 부스트
     E.use('boost', (ctx) => {
       const { event: e, isTest } = ctx;
-      if (e.eventType !== 'BOOST' || !this.moduleOn('boost')) return;
+      if (e.eventType !== 'BOOST' || !this.moduleOn('boost') || this.alertsQuiet(isTest)) return;
       const p = e.payload;
       const b = this.settings.design.boost;
       const style = this.resolveStyle(ctx.viewer);
@@ -595,7 +630,7 @@ class Studio extends EventEmitter {
     // 7-1) 팔로우 알림 (입장 알림 영역에 표시)
     E.use('follow', (ctx) => {
       const { event: e, isTest } = ctx;
-      if (e.eventType !== 'FOLLOW' || !this.moduleOn('entry')) return;
+      if (e.eventType !== 'FOLLOW' || !this.moduleOn('entry') || this.alertsQuiet(isTest)) return;
       const d = this.settings.design.entry;
       if (d.followEnabled === false) return;
       const style = this.resolveStyle(ctx.viewer);
@@ -672,6 +707,8 @@ class Studio extends EventEmitter {
       modules: this.settings.modules,
       testMode: this.settings.testMode,
       gemGoal: this.settings.gemGoal,
+      luckyDrop: this.luckyDrop.run,
+      luckyDropSettings: this.settings.luckyDrop, // 프로그램 안 미리보기용
       ranking: { criterion: this.settings.ranking.criterion, top: this.rankingTop(false) },
     };
   }

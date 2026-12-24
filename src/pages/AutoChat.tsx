@@ -25,6 +25,7 @@ export default function AutoChatPage() {
   const ev = (k: string, p: any) => set({ [k]: p });
   const auto = s.collector?.streamerNick || s.collector?.lastStreamer || '';
   const me = a.myNickname || auto;
+  const resting = st.luckyDrop && !st.luckyDrop.ended && s.luckyDrop.pauseAutoChat;
   const ready = ac.checked && ac.inputFound && !ac.reason;
 
   return (
@@ -40,6 +41,7 @@ export default function AutoChatPage() {
         </div>
       </div>
 
+      {resting && a.enabled && <div className="okbox">럭키드롭 진행 중이라 자동 채팅을 쉬고 있습니다. 끝나면 다시 보냅니다.</div>}
       {ac.paused && a.enabled && <div className="warnbox">자동 채팅이 멈췄습니다: {ac.paused} 문제를 해결한 뒤 [상태 확인]을 누르면 다시 보냅니다.</div>}
 
       <div className="grid2">

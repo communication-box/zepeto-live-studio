@@ -9,7 +9,8 @@ const { LocalServer } = require('./server');
 const { RulesManager } = require('./rules');
 const { setupUpdater } = require('./updater');
 const zepetoChat = require('./zepeto-chat');
-const { MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout, VIP_FX } = require('./defaults');
+const { QUIET_FIRST, QUIET_CHAT, clearQuietNotice } = require('./notices');
+const { DEFAULT_SETTINGS, MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout, VIP_FX } = require('./defaults');
 
 const EXTENSION_PROTOCOL = 1; // 확장 프로그램과의 통신 규약 버전
 
@@ -119,6 +120,7 @@ function onExtensionMessage(msg) {
     case 'event':
       if (msg.event && msg.event.source !== 'test') {
         const r = studio.engine.ingest({ ...msg.event, source: 'extension' });
+        if (r.ok) clearQuietNotice(s);
         if (r.ok && msg.event.eventType === 'CHAT_MESSAGE' && s.broadcast === 'verifying') {
           s.broadcast = 'connected';
           studio.startSession();
@@ -183,6 +185,7 @@ function openZepetoWindow() {
     if (zw.isMinimized()) zw.restore();
     zw.show();
     zw.focus();
+    if (clearQuietNotice(studio.status)) pushStatus(); // 사용자가 창을 확인했으므로 안내를 지운다
     return { ok: true, reopened: true };
   }
   const start = currentRules().liveStartUrl || studio.settings.collector.liveUrl || 'https://web.zepeto.me/ko/live';
@@ -227,6 +230,7 @@ function openZepetoWindow() {
     zw = null;
     studio.status.zepetoWindow = false;
     studio.status.liveDetected = false;
+    clearQuietNotice(studio.status);
     if (studio.status.broadcast !== 'idle' && !studio.status.chrome) {
       studio.status.broadcast = 'idle';
       studio.status.chatCollecting = false;
@@ -301,6 +305,7 @@ async function checkAutoChat() {
 function onZepetoStatus(s) {
   const st = studio.status;
   if (s.type === 'catalog') { studio.mergeGiftCatalog(s.items); return; }
+  if (s.type === 'page' || s.type === 'left' || s.type === 'attached') clearQuietNotice(st);
   if (s.type === 'page') {
     st.liveDetected = false;
     st.pageUrl = String(s.url || '').slice(0, 300);
@@ -326,7 +331,7 @@ function onZepetoStatus(s) {
       clearTimeout(zwFirstEventTimer);
       zwFirstEventTimer = setTimeout(() => {
         if (studio.status.broadcast === 'verifying') {
-          studio.status.lastError = '방송에 연결했지만 1분 동안 새 채팅이나 이벤트가 없습니다. 방송이 진행 중인지 확인하세요.';
+          studio.status.lastError = QUIET_FIRST;
           pushStatus();
         }
       }, 60000);
@@ -351,6 +356,7 @@ function onZepetoEvent(ev) {
   if (!ev || typeof ev !== 'object') return;
   const r = studio.engine.ingest({ ...ev, source: 'zepeto-web' });
   const st = studio.status;
+  if (r.ok) clearQuietNotice(st);
   if (r.ok && st.broadcast === 'verifying') {
     st.broadcast = 'connected';
     st.lastError = '';
@@ -386,6 +392,8 @@ function ipc() {
   });
   h('init', () => ({
     version: app.getVersion(), modules: MODULES, verticalLayout: VERTICAL_LAYOUT, vipFx: VIP_FX, themes: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.name])),
+    themeInfo: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, { group: v.group || 'mood', swatch: [v.bg, v.accent, v.nick] }])),
+    luckyDropDefaults: DEFAULT_SETTINGS.luckyDrop,
     settings: studio.settings, port: studio.settings.port, extensionDir: extensionDir(), userData: USER(), rules: currentRules(),
   }));
   h('layout:toVertical', (layout, w, hgt) => toVerticalLayout(layout, w, hgt));
@@ -468,6 +476,10 @@ function ipc() {
     app.exit(0);
   });
 
+  h('status:dismiss', () => { studio.status.lastError = ''; pushStatus(); return true; });
+  h('lucky:start', () => studio.startLuckyDrop());
+  h('lucky:adjust', (sec) => studio.luckyDrop.adjust(sec));
+  h('lucky:stop', () => studio.luckyDrop.stop());
   h('zepeto:open', () => openZepetoWindow());
   h('autochat:check', () => checkAutoChat());
   h('autochat:log', () => studio.autoChat.log);
@@ -575,7 +587,7 @@ app.whenReady().then(async () => {
     const s = studio.status;
     if (s.broadcast === 'connected' && s.lastChatAt && Date.now() - s.lastChatAt > 5 * 60000 && s.chatCollecting) {
       s.chatCollecting = false;
-      s.lastError = '5분 동안 새 채팅이 없습니다. 방송 페이지가 열려 있는지 확인하세요.';
+      s.lastError = QUIET_CHAT;
       pushStatus();
     }
   }, 30000);
