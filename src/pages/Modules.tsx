@@ -14,21 +14,18 @@ function GiftValues() {
   const [name, setName] = useState('');
   const known: any[] = s.knownGifts || [];
   const values = s.giftValues || {};
-  const effects = s.giftEffects || {};
   return (
     <Card title="아이템별 젬 값">
-      <p className="muted small">제페토 화면에는 "OO님이 ZOY 마이크 선물을 보냈어요"처럼 아이템 이름만 나오고 젬 수량은 나오지 않습니다. 아이템별 젬 값을 정해 두면 젬 목표, 순위, 통계에 반영됩니다. 정하지 않은 아이템은 0젬으로 계산하고 "젬 값 미설정"으로 표시합니다. 실제 방송에서 받은 아이템은 자동으로 목록에 추가됩니다.</p>
-      <p className="muted small"><b>제페토 연출 시간</b>: 제페토에서 선물을 받으면 방송 화면에 자체 연출이 나오는 아이템이 있습니다. 그런 아이템은 연출 길이(초)를 적어 두면, 연출이 끝난 뒤에 후원 알림과 VIP 효과가 나옵니다. 비워 두면 바로 표시됩니다.</p>
+      <p className="muted small">제페토의 선물 목록에서 사진과 젬 값을 자동으로 가져옵니다. 회색 "자동" 값이 그대로 젬 목표, 순위, 통계에 쓰이며, 다르게 계산하고 싶은 아이템만 숫자를 적으면 그 값을 씁니다(지우면 다시 자동). 제페토 목록에 없는 아이템은 "미설정"으로 표시하고 0젬으로 계산합니다.</p>
       <table>
-        <thead><tr><th></th><th>아이템</th><th>젬 값</th><th>제페토 연출 시간(초)</th></tr></thead>
+        <thead><tr><th></th><th>아이템</th><th>젬 값</th></tr></thead>
         <tbody>
-          {known.length === 0 && <tr><td colSpan={4} className="muted center">아직 받은 선물이 없습니다. 실제 방송에서 선물이 들어오면 여기에 추가됩니다.</td></tr>}
+          {known.length === 0 && <tr><td colSpan={3} className="muted center">아직 받은 선물이 없습니다. 실제 방송에서 선물이 들어오면 여기에 추가됩니다.</td></tr>}
           {known.map((g) => (
             <tr key={g.name}>
               <td>{g.image ? <img src={g.image} alt="" referrerPolicy="no-referrer" style={{ width: 32, height: 32, objectFit: 'contain' }} /> : null}</td>
               <td>{g.name}</td>
-              <td><input type="number" min={0} style={{ width: 110 }} placeholder="미설정" defaultValue={values[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setValue', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
-              <td><input type="number" min={0} max={60} step={0.5} style={{ width: 110 }} placeholder="없음 (바로)" defaultValue={effects[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setEffect', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
+              <td><input type="number" min={0} style={{ width: 110 }} placeholder={Number.isFinite(g.price) ? `자동 ${g.price.toLocaleString()}` : '미설정'} defaultValue={values[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setValue', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
             </tr>
           ))}
         </tbody>
@@ -66,7 +63,7 @@ export function DonationPage() {
   const set = (k: string, v: any) => setDesign({ donation: { [k]: v } });
   return (
     <div className="col">
-      <ModuleHeader id="donation" path="donation" title="후원 관리" desc="실제로 수집된 후원 이벤트를 알림으로 표시합니다. 여러 후원은 대기열로 차례대로 표시되고, 같은 후원자의 같은 아이템은 묶어서 표시됩니다." />
+      <ModuleHeader id="donation" path="donation" title="후원 관리" desc="실제로 수집된 후원 이벤트를 알림으로 표시합니다. 후원이 들어오면 2초 뒤에 나옵니다. 여러 후원은 대기열로 차례대로 표시되고, 같은 후원자의 같은 아이템은 묶어서 표시됩니다." />
       <CollectNote k="donation" />
       <div className="grid2">
         <Card title="후원 연출">

@@ -212,12 +212,12 @@
       render(el, item.d, item.test);
       box.appendChild(el);
       if (item.d.sample) return; // 미리보기 예시는 계속 띄워 둔다
-      cur.timer = setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); cur = null; next(); }, 500); }, secondsOf(item.d) * 1000);
+      cur.timer = setTimeout(() => { cur.out = true; el.classList.add('out'); setTimeout(() => { el.remove(); cur = null; next(); }, 500); }, secondsOf(item.d) * 1000);
     }
     return {
       push(d, test, mergeWindowMs) {
-        // 같은 후원자의 같은 아이템이 표시 중이면 묶어서 수량 증가
-        if (mergeWindowMs && cur && cur.item.d.mergeKey === d.mergeKey && Date.now() - cur.item.at < mergeWindowMs) {
+        // 같은 후원자의 같은 아이템이 표시 중이면 묶어서 수량 증가 (사라지는 중인 알림에는 묶지 않고 새로 띄운다)
+        if (mergeWindowMs && cur && !cur.out && cur.item.d.mergeKey === d.mergeKey && Date.now() - cur.item.at < mergeWindowMs) {
           cur.item.d.count += d.count; cur.item.d.gems += d.gems; cur.item.at = Date.now();
           render(cur.el, cur.item.d, cur.item.test);
           return;
@@ -298,7 +298,7 @@
           fit();
           return playVipFx(host, box, d.fxPreview);
         }
-        // 제페토 자체 연출이 있는 선물은 연출이 끝난 뒤 표시
+        // 제페토 화면의 선물 연출과 겹치지 않게 조금 늦춰 표시
         const push = () => queue.push({ ...d }, test, state.design.donation.mergeWindowMs);
         if (d.delayMs > 0) setTimeout(push, d.delayMs); else push();
       },

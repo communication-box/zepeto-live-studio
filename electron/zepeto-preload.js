@@ -5,12 +5,23 @@ const { createZepetoCollector } = require('./zepeto-collector');
 
 let collector = null;
 
+// 후원 줄에 상품 사진이 없으면, 그 순간 라이브 창의 선물 목록에서 이름으로 찾아 붙인다 (오래 걸리면 그냥 보낸다)
+async function sendEvent(event) {
+  const p = event.payload;
+  if (event.eventType === 'DONATION' && p.item && !p.itemImage) {
+    const items = await Promise.race([readCatalog(), new Promise((r) => setTimeout(r, 700, null))]);
+    const hit = items && items.find((i) => i.name === p.item && i.image);
+    if (hit) event = { ...event, payload: { ...p, itemImage: hit.image } };
+  }
+  ipcRenderer.send('zw:event', event);
+}
+
 async function start() {
   const rules = await ipcRenderer.invoke('zw:rules');
   if (!rules) return;
   collector = createZepetoCollector({
     rules,
-    emit: (event) => ipcRenderer.send('zw:event', event),
+    emit: sendEvent,
     status: (s) => ipcRenderer.send('zw:status', s),
   });
 }
@@ -44,8 +55,9 @@ let catalogDone = false;
 async function readCatalog() {
   try {
     const items = await webFrame.executeJavaScript(CATALOG_JS);
-    if (Array.isArray(items) && items.length) { catalogDone = true; ipcRenderer.send('zw:status', { type: 'catalog', items: items.slice(0, 300) }); }
+    if (Array.isArray(items) && items.length) { catalogDone = true; ipcRenderer.send('zw:status', { type: 'catalog', items: items.slice(0, 300) }); return items; }
   } catch (e) { /* 무시 */ }
+  return null;
 }
 // 방송 화면이 그려진 뒤 30초마다 시도, 한 번 읽으면 10분마다 새 선물 확인
 let catalogTick = 0;

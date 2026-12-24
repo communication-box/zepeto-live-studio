@@ -1,7 +1,7 @@
 {
   "name": "zepeto-live-studio",
   "productName": "Ctrl+S Live Supporter",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Ctrl+S Live Supporter - 제페토 라이브 방송 지원 프로그램",
   "author": "Ctrl+S Live Supporter",
   "main": "electron/main.js",
@@ -92,7 +92,7 @@
       }
     ],
     "releaseInfo": {
-      "releaseNotes": "0.3.3: 후원 알림에 선물상자 대신 받은 상품의 사진이 나옵니다(사진을 찾지 못하면 선물상자). 후원·젬 목표·입장·부스트·순위·럭키드롭의 글씨가 실시간 채팅과 같은 두께로 바뀌었고, 각 모듈 화면의 '글씨 두께'에서 직접 정할 수 있습니다. 럭키드롭은 '방송 화면 모듈' 메뉴로, '아이템별 젬 값'은 후원 관리 맨 아래로 옮겼습니다. made by. Ctrl+S crew"
+      "releaseNotes": "0.3.4: 후원 알림에서 이름 글씨가 잘리던 문제를 고쳤습니다. 제페토 선물 목록의 사진과 젬 값을 프로그램이 미리 가져와 자동으로 적용합니다. 직접 정해 둔 젬 값은 그대로 유지되며, 정하지 않았던 선물도 이제 젬 목표·순위·통계에 계산됩니다. 모든 후원 알림은 후원이 들어온 뒤 2초 후에 나옵니다(선물별 '제페토 연출 시간' 설정은 없앴습니다). made by. Ctrl+S crew"
     }
   }
 }

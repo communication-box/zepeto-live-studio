@@ -7,6 +7,7 @@ const { Database } = require('./db');
 const { Studio } = require('./studio');
 const { LocalServer } = require('./server');
 const { RulesManager } = require('./rules');
+const { fetchCatalog, DEFAULT_GIFTS } = require('./gift-catalog');
 const { setupUpdater } = require('./updater');
 const zepetoChat = require('./zepeto-chat');
 const { QUIET_FIRST, QUIET_CHAT, clearQuietNotice } = require('./notices');
@@ -525,7 +526,6 @@ function ipc() {
     studio.saveSetting('giftValues', v);
     return v;
   });
-  h('gifts:setEffect', (name, seconds) => studio.setGiftEffect(name, seconds));
   h('gifts:add', (name) => {
     name = String(name || '').trim();
     if (!name) throw new Error('아이템 이름을 입력하세요');
@@ -599,6 +599,12 @@ app.whenReady().then(async () => {
   });
   refreshRules();
   setInterval(refreshRules, 3 * 3600 * 1000);
+
+  // 선물 사진·젬 값 미리 준비: 처음에는 프로그램에 든 목록, 이어서 제페토의 최신 목록 (실패하면 가지고 있던 목록을 그대로 쓴다)
+  if (!studio.settings.knownGifts.some((g) => Number.isFinite(g.price))) studio.mergeGiftCatalog(DEFAULT_GIFTS);
+  const refreshGifts = () => fetchCatalog().then((items) => studio.mergeGiftCatalog(items)).catch((e) => console.error('선물 목록을 받지 못했습니다', e.message));
+  refreshGifts();
+  setInterval(refreshGifts, 3 * 3600 * 1000);
 
   updater = setupUpdater({
     send, isBroadcasting: () => studio.status.broadcast === 'connected', getSettings: () => studio.settings.updates,

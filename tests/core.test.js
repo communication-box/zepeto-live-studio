@@ -319,19 +319,12 @@ test('VIP 후원 효과: VIP만 효과, 일반은 그대로, 지정·랜덤·끄
   db2.close();
 });
 
-test('제페토 연출이 있는 선물은 설정한 시간 뒤에 알림, 없는 선물은 바로', async () => {
+test('모든 후원 알림은 2초 뒤에 표시 (예전에 저장한 연출 시간은 쓰지 않음)', async () => {
   const { studio, out } = await setup();
-  const wait = () => new Promise((r) => setTimeout(r, 30));
-  assert.deepStrictEqual(studio.setGiftEffect('왕관', 4.3), { 왕관: 4.5 }, '0.5초 단위');
-  studio.setGiftEffect('로켓', 99);
-  assert.strictEqual(studio.settings.giftEffects['로켓'], 60, '최대 60초');
-  studio.setGiftEffect('로켓', '');
-  assert.strictEqual(studio.settings.giftEffects['로켓'], undefined, '비우면 바로 표시');
-  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'g1', payload: { nickname: 'a', item: '왕관', count: 1 } });
-  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'g2', payload: { nickname: 'b', item: '꽃', count: 1 } });
-  await wait();
-  const d = out.filter((m) => m.module === 'donation').map((m) => [m.data.item, m.data.delayMs]);
-  assert.deepStrictEqual(d, [['왕관', 4500], ['꽃', 0]]);
+  studio.saveSetting('giftEffects', { 왕관: 9 });
+  for (const item of ['왕관', '꽃']) studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'g' + item, payload: { nickname: 'a', item, count: 1 } });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepStrictEqual(out.filter((m) => m.module === 'donation').map((m) => [m.data.item, m.data.delayMs]), [['왕관', 2000], ['꽃', 2000]]);
 });
 
 test('선물 목록 미리 채우기: 이름만 추가, 이미 있는 선물은 그대로, 처음 받을 때 그림 채움', async () => {
@@ -765,5 +758,48 @@ test('후원 상품 사진: 선물 목록에서 채우고, 후원 줄에 사진�
   assert.strictEqual((await last()).itemImage, '');
   studio.runTest('donation');
   assert.strictEqual((await last()).itemImage, 'https://x/crown', '테스트 후원도 사진 표시');
+  // 실제 제페토 선물 목록은 사진 주소 대신 ID만 준다
+  const mic = 'https://asset-zepetoful.zepeto.io/6R/ttn7jks47ozr/6RxcI3Wk88DV4xgFbE1wQKy/en';
+  studio.mergeGiftCatalog([{ name: '케이크', image: '6RxcI3Wk88DV4xgFbE1wQKy#' }]);
+  assert.strictEqual(studio.settings.knownGifts.find((g) => g.name === '케이크').image, mic, 'ID를 주소로 바꿔 빈 사진을 채움');
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'p4', payload: { nickname: 'a', item: '새 선물', count: 1, itemImage: '6RxcI3Wk88DV4xgFbE1wQKy#' } });
+  assert.strictEqual((await last()).itemImage, mic, '처음 받은 선물도 바로 사진 표시');
+  assert.strictEqual(studio.settings.knownGifts.find((g) => g.name === '새 선물').image, mic);
+  db.close();
+});
+
+test('선물 젬 값: 제페토 목록의 값을 자동으로 쓰고, 직접 정한 값이 우선', async () => {
+  const { db, studio, out } = await setup();
+  const { parseCatalog, fetchCatalog, DEFAULT_GIFTS } = require('../electron/gift-catalog');
+  let n = 0;
+  const give = async (item, extra = {}) => {
+    studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'gp' + ++n, payload: { nickname: 'a', item, count: 1, ...extra } });
+    await new Promise((r) => setTimeout(r, 30));
+    const d = out.filter((m) => m.module === 'donation').pop().data;
+    return [d.gems, d.gemsKnown];
+  };
+  const micId = '6RxcI3Wk88DV4xgFbE1wQKy';
+  const micUrl = `https://asset-zepetoful.zepeto.io/6R/ttn7jks47ozr/${micId}/en`;
+  studio.saveSetting('knownGifts', [{ name: 'ZOY 마이크', image: micUrl, firstSeen: 1 }]);
+  studio.saveSetting('giftValues', { 왕관: 77, 꽃: 0 });
+  studio.mergeGiftCatalog(DEFAULT_GIFTS);
+  assert.ok(studio.settings.knownGifts.filter((g) => g.catalog).every((g) => /^https:/.test(g.image) && g.price > 0), '모든 기본 선물에 사진과 젬 값');
+  assert.deepStrictEqual(await give('마이크'), [10, true]);
+  assert.deepStrictEqual(await give('하트', { count: 3 }), [15, true], '수량만큼 곱함');
+  assert.deepStrictEqual(await give('ZOY 마이크'), [10, true], '이름이 바뀐 선물은 같은 사진으로 찾음');
+  assert.deepStrictEqual(await give('새 이름 마이크', { itemImage: micUrl }), [10, true]);
+  assert.deepStrictEqual(await give('왕관'), [77, true], '직접 정한 값 우선');
+  assert.deepStrictEqual(await give('꽃'), [0, true], '직접 정한 0도 유지');
+  assert.deepStrictEqual(await give('모르는 선물'), [0, false]);
+  // 최신 목록: 값이 바뀌면 따라가고, 젬이 아닌 재화의 값은 쓰지 않는다
+  const items = await fetchCatalog(async () => ({ contents: [{ title: '마이크', price: 12, isZem: true, thumbnail: micId + '#' }, { title: '코인 선물', price: 900, isZem: false, thumbnail: '' }] }));
+  studio.mergeGiftCatalog(items);
+  assert.deepStrictEqual(await give('마이크'), [12, true]);
+  assert.deepStrictEqual(await give('코인 선물'), [0, false]);
+  // 라이브 창에서 읽은 목록(젬 값 없음)이 가격을 지우지 않는다
+  studio.mergeGiftCatalog([{ name: '마이크', image: micId + '#' }]);
+  assert.deepStrictEqual(await give('마이크'), [12, true]);
+  assert.deepStrictEqual(parseCatalog(null), []);
+  await assert.rejects(fetchCatalog(async () => ({})));
   db.close();
 });

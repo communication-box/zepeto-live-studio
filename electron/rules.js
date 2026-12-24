@@ -118,4 +118,4 @@ class RulesManager {
   }
 }
 
-module.exports = { RulesManager, validateRules, cmpVersion, SELECTOR_FIELDS, DEFAULT_RULES };
+module.exports = { RulesManager, fetchJson, validateRules, cmpVersion, SELECTOR_FIELDS, DEFAULT_RULES };

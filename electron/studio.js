@@ -18,9 +18,13 @@ function deepMerge(base, over) {
   return out;
 }
 
-// 선물 상품 사진 주소: https 주소만 받고 뒤의 # 표시는 뗀다
+const DONATION_DELAY_MS = 2000; // 후원이 들어온 뒤 알림을 띄울 때까지의 시간
+
+// 선물 상품 사진 주소: https 주소만 받고 뒤의 # 표시는 뗀다.
+// 제페토 선물 목록에는 주소 대신 사진 ID("6RxcI3Wk88DV4xgFbE1wQKy#")만 들어 있어, 제페토 페이지와 같은 방식으로 주소를 만든다 (2026-12-24 확인)
 function giftImageUrl(u) {
   const s = String(u || '').trim().replace(/^\/\//, 'https://').replace(/#.*$/, '');
+  if (/^[A-Za-z0-9]{15,40}$/.test(s)) return `https://asset-zepetoful.zepeto.io/${s.slice(0, 2)}/ttn7jks47ozr/${s}/en`;
   return /^https:\/\//.test(s) ? s.slice(0, 500) : '';
 }
 
@@ -338,24 +342,44 @@ class Studio extends EventEmitter {
     return true;
   }
 
-  // 제페토 웹 페이지에 있는 현재 라이브 선물 목록을 선물 목록에 미리 넣는다. 상품 사진이 비어 있던 선물은 사진도 채운다
+  // 제페토 라이브 선물 목록을 선물 목록에 미리 넣는다. 비어 있던 상품 사진을 채우고, 젬 값(price)은 최신 값으로 맞춘다.
+  // 사용자가 직접 정한 젬 값은 giftValues에 따로 있어 바뀌지 않는다
   mergeGiftCatalog(items) {
-    const list = Array.isArray(items) ? items : [];
-    const have = new Set(this.settings.knownGifts.map((g) => g.name));
-    const add = [];
-    const images = new Map();
-    for (const it of list.slice(0, 300)) {
+    const catalog = new Map();
+    const priceByImage = new Map();
+    for (const it of (Array.isArray(items) ? items : []).slice(0, 300)) {
       const name = String(it?.name || '').trim().slice(0, 60);
       if (!name) continue;
       const image = giftImageUrl(it.image);
-      if (image && !images.has(name)) images.set(name, image);
-      if (have.has(name)) continue;
-      have.add(name);
-      add.push({ name, image, firstSeen: Date.now(), catalog: true });
+      const price = Number.isInteger(it.price) && it.price >= 0 ? it.price : undefined;
+      const c = catalog.get(name) || {};
+      // 같은 이름이 또 나오면 앞의 것을 쓴다
+      catalog.set(name, { image: c.image || image, price: c.price ?? price });
+      if (image && price !== undefined && !priceByImage.has(image)) priceByImage.set(image, price);
     }
-    const fill = this.settings.knownGifts.some((g) => !g.image && images.has(g.name));
-    if (add.length || fill) this.saveSetting('knownGifts', [...this.settings.knownGifts.map((g) => (!g.image && images.has(g.name) ? { ...g, image: images.get(g.name) } : g)), ...add]);
+    const before = this.settings.knownGifts;
+    const next = before.map((g) => {
+      const c = catalog.get(g.name);
+      const image = g.image || c?.image || '';
+      // 이름이 바뀐 선물(예: ZOY 마이크 → 마이크)은 같은 사진으로 젬 값을 찾는다
+      const price = c?.price ?? (c ? undefined : priceByImage.get(image)) ?? g.price;
+      return image === (g.image || '') && price === g.price ? g : { ...g, image, price };
+    });
+    const have = new Set(before.map((g) => g.name));
+    const add = [...catalog].filter(([name]) => !have.has(name)).map(([name, c]) => ({ name, image: c.image, price: c.price, firstSeen: Date.now(), catalog: true }));
+    if (add.length || next.some((g, i) => g !== before[i])) this.saveSetting('knownGifts', [...next, ...add]);
     return add.length;
+  }
+
+  // 선물의 젬 값: 직접 정한 값 > 제페토 목록의 값(이름, 없으면 같은 사진) > 모름(undefined)
+  giftPrice(name, image) {
+    const own = this.settings.giftValues[name];
+    if (Number.isFinite(own)) return own;
+    const list = this.settings.knownGifts;
+    const g = list.find((x) => x.name === name);
+    if (Number.isFinite(g?.price)) return g.price;
+    const img = image || g?.image;
+    return img ? list.find((x) => x.image === img && Number.isFinite(x.price))?.price : undefined;
   }
 
   // 미리보기·테스트 후원에 쓸 상품 사진이 있는 선물 (실제로 받은 선물 우선, 없으면 null)
@@ -363,15 +387,6 @@ class Studio extends EventEmitter {
     const has = this.settings.knownGifts.filter((g) => g.image);
     const g = has.filter((x) => !x.catalog).pop() || has[0];
     return g ? { name: g.name, image: g.image } : null;
-  }
-
-  // 선물별 제페토 연출 시간(초) 저장. 0이나 빈 값이면 바로 표시
-  setGiftEffect(name, seconds) {
-    const v = { ...(this.settings.giftEffects || {}) };
-    const n = Number(seconds);
-    if (seconds === null || seconds === '' || !Number.isFinite(n) || n <= 0) delete v[name]; else v[name] = Math.min(60, Math.round(n * 2) / 2);
-    this.saveSetting('giftEffects', v);
-    return v;
   }
 
   // 시청자 삭제: 시청자 기록·메모·개별 디자인·역할 이력을 지운다.
@@ -490,13 +505,14 @@ class Studio extends EventEmitter {
   installHandlers() {
     const E = this.engine;
 
-    // 0) 선물 젬 값: 화면에 젬 수량이 없으면 아이템별로 지정한 값을 사용
+    // 0) 선물 젬 값: 화면에 젬 수량이 없으면 직접 정한 값, 없으면 제페토 선물 목록의 값을 사용
     E.use('gifts', (ctx) => {
       const { event: e, isTest } = ctx;
       if (e.eventType !== 'DONATION') return;
       const p = e.payload;
+      if (p.itemImage) p.itemImage = giftImageUrl(p.itemImage);
       if (p.gems === undefined && p.item) {
-        const v = this.settings.giftValues[p.item];
+        const v = this.giftPrice(p.item, p.itemImage);
         p.gems = Number.isFinite(v) ? v * (p.count || 1) : 0;
         p.gemsKnown = Number.isFinite(v);
       } else p.gemsKnown = p.gems !== undefined;
@@ -580,8 +596,8 @@ class Studio extends EventEmitter {
         id: e.eventId, nickname: p.nickname, item: p.item || '', itemImage: p.itemImage || '',
         count: p.count || 1, gems, gemsKnown: p.gemsKnown !== false, ts: e.timestamp, special,
         mergeKey: `${p.nickname}|${p.item}`, vip: Boolean(vipFx), vipFx,
-        // 제페토에서 자체 연출이 나오는 선물은 그 연출이 끝난 뒤 알림을 띄운다
-        delayMs: Math.round(Math.min(60, Math.max(0, Number(this.settings.giftEffects?.[p.item]) || 0)) * 1000),
+        // 제페토 화면의 선물 연출과 겹치지 않게 모든 후원 알림을 조금 늦춰 띄운다
+        delayMs: DONATION_DELAY_MS,
       }, isTest);
     });
 

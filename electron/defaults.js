@@ -209,9 +209,8 @@ const DEFAULT_SETTINGS = {
   priority: ['individual', 'role', 'default'], // 디자인 우선순위
   ranking: { criterion: 'chat' }, // chat | uniqueChat | donationCount | donationAmount | visits
   gemGoal: { target: 1000, current: 0, autoAccumulate: true },
-  giftEffects: {}, // 아이템 이름 → 제페토 선물 연출 시간(초). 이 시간이 지난 뒤 후원 알림 표시 (0·없음이면 바로)
-  giftValues: {}, // 아이템 이름 → 젬 값 (제페토 웹 화면에는 젬 수량이 표시되지 않으므로 직접 지정)
-  knownGifts: [], // 실제 방송에서 확인된 선물 아이템 [{ name, image, firstSeen }]
+  giftValues: {}, // 아이템 이름 → 젬 값 (직접 정한 값. 없으면 knownGifts의 price를 쓴다)
+  knownGifts: [], // 실제 방송에서 확인된 선물 아이템 [{ name, image, price, firstSeen }] (price: 제페토 선물 목록의 젬 값)
   layout: VERTICAL_LAYOUT,
   collector: {
     rulesUrl: 'https://raw.githubusercontent.com/communication-box/zepeto-live-studio/main/rules/default-rules.json', // 원격 수집 규칙 주소
