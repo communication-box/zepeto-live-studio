@@ -1,5 +1,5 @@
 // Electron 메인 프로세스
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, session, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -11,6 +11,7 @@ const { fetchCatalog, DEFAULT_GIFTS } = require('./gift-catalog');
 const { setupUpdater } = require('./updater');
 const zepetoChat = require('./zepeto-chat');
 const { QUIET_FIRST, QUIET_CHAT, clearQuietNotice } = require('./notices');
+const { setupTranslate } = require('./translate/setup');
 const { DEFAULT_SETTINGS, MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout, VIP_FX } = require('./defaults');
 
 const EXTENSION_PROTOCOL = 1; // 확장 프로그램과의 통신 규약 버전
@@ -24,6 +25,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let studio, server, rules, db, updater;
+let translate = null; // 실시간 번역 모듈
 const USER = () => app.getPath('userData');
 const ASSETS = () => path.join(USER(), 'assets');
 
@@ -382,7 +384,7 @@ function createWindow() {
   });
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
-  win.on('closed', () => { if (zw && !zw.isDestroyed()) zw.destroy(); });
+  win.on('closed', () => { translate?.close(); if (zw && !zw.isDestroyed()) zw.destroy(); });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
@@ -544,6 +546,8 @@ function ipc() {
   h('open:url', (u) => { if (/^https?:\/\//.test(u)) shell.openExternal(u); });
   h('clipboard', (text) => clipboard.writeText(String(text)));
 
+  translate?.registerIpc(h);
+
   h('update:check', () => updater.check(true));
   h('update:install', () => updater.installNow());
   h('update:state', () => updater.state);
@@ -561,8 +565,12 @@ app.whenReady().then(async () => {
   }
   studio = new Studio(db, { appVersion: app.getVersion() });
   rules = new RulesManager(USER(), app.getVersion());
+  // 번역 모듈에 문제가 있어도 프로그램은 그대로 시작한다
+  try {
+    translate = setupTranslate({ db, userData: USER(), overlayDir: path.join(__dirname, '..', 'overlay'), safeStorage, send });
+  } catch (e) { console.error('번역 모듈을 시작하지 못했습니다', e); }
   server = new LocalServer(studio, {
-    overlayDir: path.join(__dirname, '..', 'overlay'), fontsDir: path.join(__dirname, '..', 'dist', 'fonts'), assetsDir: ASSETS(), onExtensionMessage, onExtensionStatus,
+    overlayDir: path.join(__dirname, '..', 'overlay'), fontsDir: path.join(__dirname, '..', 'dist', 'fonts'), assetsDir: ASSETS(), onExtensionMessage, onExtensionStatus, subtitles: translate?.service.subs,
   });
   studio.on('overlay', (m) => { server.broadcast(m); send('overlayEvent', m); });
   studio.on('state', () => { server.broadcast({ channel: 'state', data: studio.overlayState() }); send('settings', studio.settings); });
@@ -583,6 +591,7 @@ app.whenReady().then(async () => {
     studio.status.lastError = e.message;
   }
   setInterval(() => server.heartbeat(), 15000);
+  try { translate?.service.init(); } catch (e) { console.error('번역을 시작하지 못했습니다', e); }
   // 채팅 수집 중단 감지
   setInterval(() => {
     const s = studio.status;
@@ -616,6 +625,7 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => {
   try { studio && studio.endSession(); } catch { /* 무시 */ }
+  try { translate && translate.close(); } catch { /* 무시 */ }
   try { server && server.stop(); } catch { /* 무시 */ }
   try { db && db.db && db.close(); } catch { /* 무시 */ }
 });

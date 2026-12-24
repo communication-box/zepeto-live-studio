@@ -260,3 +260,16 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--c-deep); font-wei
 .stack input { width: 100%; margin-top: 4px; }
 .ctl .color { min-width: 0; max-width: 100%; }
 .ctl .color input[type=text] { flex: 1; min-width: 0; width: 100%; }
+
+/* ---------- 실시간 번역 ---------- */
+.tr-status { display: flex; gap: 24px; flex-wrap: wrap; padding: 10px 20px; background: var(--c-card); border: 1px solid var(--line); border-radius: var(--radius-card); font-size: 13px; color: var(--muted); }
+.tr-status b { color: var(--text); margin-left: 6px; }
+.tr-src p { margin: 2px 0 10px; font-size: 16px; font-weight: 600; min-height: 24px; }
+.tr-line { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--c-soft); }
+.tr-line .tag { flex: none; width: 84px; text-align: center; margin-top: 1px; } .tr-line p { margin: 0; flex: 1; min-width: 0; }
+.tr-old { padding: 8px 0; border-top: 1px solid var(--c-soft); }
+.tr-langs th, .tr-langs td { padding: 6px 8px; } .tr-langs .urlbox { justify-content: space-between; }
+.tr-gloss { overflow-x: auto; } .tr-gloss td { padding: 4px; } .tr-gloss input { width: 100%; min-width: 100px; }
+.meter { position: relative; flex: 1; height: 10px; align-self: center; border-radius: 5px; background: var(--c-border); }
+.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--c-light); transition: width .15s; } .meter i.open { background: var(--c-primary); }
+.meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--c-deep); }

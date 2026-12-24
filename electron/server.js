@@ -19,13 +19,14 @@ function safeJoin(root, rel) {
 }
 
 class LocalServer {
-  constructor(studio, { overlayDir, assetsDir, fontsDir, onExtensionMessage, onExtensionStatus }) {
+  constructor(studio, { overlayDir, assetsDir, fontsDir, onExtensionMessage, onExtensionStatus, subtitles = null }) {
     this.studio = studio;
     this.overlayDir = overlayDir;
     this.fontsDir = fontsDir; // 프로그램에 포함된 글꼴 (dist/fonts)
     this.assetsDir = assetsDir;
     this.onExtensionMessage = onExtensionMessage;
     this.onExtensionStatus = onExtensionStatus;
+    this.subtitles = subtitles; // 번역 자막 (electron/translate). 없으면 관련 주소를 쓰지 않는다
     this.overlays = new Set();
     this.ext = null;
     this.server = null;
@@ -53,6 +54,9 @@ class LocalServer {
         return send(200, fs.readFileSync(file), MIME[path.extname(file).toLowerCase()] || 'application/octet-stream');
       }
       if (url.pathname === '/api/state') return send(200, JSON.stringify(this.studio.overlayState()), MIME['.json']);
+      if (this.subtitles && url.pathname.startsWith('/subtitle')) {
+        try { if (this.subtitles.handleHttp(url, send)) return; } catch (e) { return send(500, '자막 페이지를 열지 못했습니다'); }
+      }
       if (url.pathname === '/') return send(200, 'Ctrl+S Live Supporter 로컬 서버가 실행 중입니다.');
       send(404, 'not found');
     });
@@ -69,7 +73,7 @@ class LocalServer {
         // Chrome 확장 프로그램만 허용
         if (!origin.startsWith('chrome-extension://')) return socket.destroy();
         this.wss.handleUpgrade(req, socket, head, (ws) => this.attachExtension(ws));
-      } else socket.destroy();
+      } else if (!this.subtitles?.handleUpgrade(req, socket, head, url)) socket.destroy();
     });
 
     return new Promise((resolve, reject) => {
@@ -126,6 +130,7 @@ class LocalServer {
   }
 
   heartbeat() {
+    this.subtitles?.heartbeat();
     for (const ws of [...this.overlays, this.ext].filter(Boolean)) {
       if (!ws.alive) { ws.terminate(); continue; }
       ws.alive = false;
@@ -134,6 +139,7 @@ class LocalServer {
   }
 
   stop() {
+    this.subtitles?.stop();
     for (const ws of this.overlays) ws.terminate();
     this.ext && this.ext.terminate();
     this.server && this.server.close();

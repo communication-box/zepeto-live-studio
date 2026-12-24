@@ -16,6 +16,8 @@
 | `electron/server.js` | 127.0.0.1 로컬 서버: OBS 오버레이, WebSocket, 확장 프로그램 연결 |
 | `electron/rules.js` | 수집 규칙 검증과 원격 업데이트 |
 | `electron/updater.js` | 자동 업데이트(electron-updater) |
+| `electron/translate/` | 실시간 번역(독립 모듈): 마이크 수신, 음성 인식, 7개 언어 번역, 자막 주소·텍스트 파일. 엔진은 `index.js`의 `STT_ENGINES`·`TRANSLATORS`에서 교체 |
+| `overlay/subtitle.*` | 번역 자막 페이지 (`/subtitle/<언어>`, `/subtitle/all`) |
 | `overlay/` | OBS 브라우저 소스용 오버레이 (투명 배경, 실시간 반영, 자동 재연결) |
 | `src/` | 관리 화면 (React + TypeScript) |
 | `electron/zepeto-collector.js`, `zepeto-preload.js` | 프로그램 안의 제페토 라이브 창에서 채팅·선물·부스트·팔로우를 읽는 수집기 (로그인 불필요) |
