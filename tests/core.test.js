@@ -737,3 +737,33 @@ test('색깔별 테마: 글자가 잘 읽히고, 적용해도 글꼴은 유지�
   assert.strictEqual(studio.settings.design.colors.accent, THEMES.greenDark.accent, '다른 모듈은 그대로');
   db.close();
 });
+
+test('글씨 두께: 모듈별로 저장되고, 테마를 바꿔도 유지된다', async () => {
+  const { db, studio } = await setup();
+  assert.deepStrictEqual(studio.settings.design.fontWeights, {}, '기본은 실시간 채팅과 같은 두께(400)');
+  studio.patchSettings({ design: { fontWeights: { donation: 700 } } });
+  studio.patchSettings({ design: { fontWeights: { entry: 300 } } });
+  studio.applyTheme('greenDark');
+  studio.applyTheme('red', 'donation');
+  studio.resetModuleColors('donation');
+  assert.deepStrictEqual(studio.settings.design.fontWeights, { donation: 700, entry: 300 });
+  db.close();
+});
+
+test('후원 상품 사진: 선물 목록에서 채우고, 후원 줄에 사진이 없어도 알림에 나온다', async () => {
+  const { db, studio, out } = await setup();
+  const last = async () => { await new Promise((r) => setTimeout(r, 30)); return out.filter((m) => m.module === 'donation').pop().data; };
+  assert.strictEqual(studio.sampleGift(), null);
+  studio.saveSetting('knownGifts', [{ name: '왕관', image: '', firstSeen: 1 }]);
+  studio.mergeGiftCatalog([{ name: '왕관', image: 'https://x/crown#' }, { name: '케이크', image: 'javascript:alert(1)' }]);
+  assert.deepStrictEqual(studio.settings.knownGifts.map((g) => g.image), ['https://x/crown', ''], 'https 주소만 저장');
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'p1', payload: { nickname: 'a', item: '왕관', count: 1 } });
+  assert.strictEqual((await last()).itemImage, 'https://x/crown');
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'p2', payload: { nickname: 'a', item: '왕관', count: 1, itemImage: 'https://x/live.png' } });
+  assert.strictEqual((await last()).itemImage, 'https://x/live.png', '후원 줄의 사진 우선');
+  studio.engine.ingest({ eventType: 'DONATION', source: 'zepeto-web', eventId: 'p3', payload: { nickname: 'a', item: '모르는 선물', count: 1 } });
+  assert.strictEqual((await last()).itemImage, '');
+  studio.runTest('donation');
+  assert.strictEqual((await last()).itemImage, 'https://x/crown', '테스트 후원도 사진 표시');
+  db.close();
+});

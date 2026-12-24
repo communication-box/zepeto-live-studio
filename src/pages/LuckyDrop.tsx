@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore, patch, call, safe } from '../api';
-import { Card, Row, Toggle, Num, Text, Preview, ModuleHeader, ModuleColors } from '../ui';
+import { Card, Row, Toggle, Num, Text, Preview, ModuleHeader, ModuleColors, ModuleFontWeight } from '../ui';
 
 const mmss = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -57,6 +57,7 @@ export default function LuckyDropPage() {
           <Preview path="lucky-drop" height={72} />
           <p className="muted small">진행하지 않을 때 방송 화면에는 아무것도 나오지 않습니다. 통합 오버레이에서 젬 목표와 겹치면 진행하는 동안 젬 목표를 숨깁니다. 위치와 크기는 오버레이 편집기에서 바꿀 수 있습니다.</p>
         </Card>
+        <ModuleFontWeight id="luckyDrop" />
         <ModuleColors id="luckyDrop" fields={[['panel', '배경'], ['border', '테두리'], ['text', '글자'], ['accent', '남은 시간']]} />
       </div>
     </div>

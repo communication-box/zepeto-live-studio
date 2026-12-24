@@ -21,12 +21,19 @@
   // 예전 버전의 "명조 계열"은 맑은 고딕으로 나왔으므로, 포함된 나눔명조로 바꿔 보여 준다
   const fontOf = (f) => (f === '"Malgun Gothic", serif' ? '"Nanum Myeongjo", serif' : f);
 
+  // 모듈 글씨 두께. 정하지 않으면 실시간 채팅과 같은 보통(400). VIP·매니저 전용 화면은 입장 알림 설정을 따른다
+  function weightOf(design, moduleId) {
+    if (moduleId === 'chat') return 400;
+    const w = Number((design.fontWeights || {})[moduleId === 'vip' || moduleId === 'manager' ? 'entry' : moduleId]);
+    return w >= 100 && w <= 900 ? w : 400;
+  }
+
   function applyVars(el, design, moduleId) {
     const mt = (design.moduleThemes || {})[moduleId] || {};
     const colors = { ...design.colors, ...(mt.colors || {}) };
     const c = design.chat;
     const vars = {
-      '--font': fontOf(mt.font || design.font), '--fs': design.fontSize + 'px', '--accent': colors.accent, '--ink': colors.ink || colors.accent, '--r1': withAlpha(colors.accent, 0.32), '--r2': withAlpha(colors.accent, 0.22), '--r3': withAlpha(colors.accent, 0.13), '--text': colors.text,
+      '--font': fontOf(mt.font || design.font), '--fs': design.fontSize + 'px', '--fw': weightOf(design, moduleId), '--accent': colors.accent, '--ink': colors.ink || colors.accent, '--r1': withAlpha(colors.accent, 0.32), '--r2': withAlpha(colors.accent, 0.22), '--r3': withAlpha(colors.accent, 0.13), '--text': colors.text,
       '--nick': colors.nick, '--panel': withAlpha(colors.panel, c.bgOpacity), '--border': colors.border,
       '--radius': c.radius + 'px', '--bw': c.borderWidth + 'px', '--pf': c.profileSize + 'px', '--gap': c.gap + 'px',
       '--bar': colors.bar || design.gemGoal.barColor || colors.accent,
@@ -266,9 +273,12 @@
       alertLook(el, state.design.donation);
       // 이름 · 후원명 · 젬 가격만 (VIP·매니저 배지와 역할 색은 표시하지 않음)
       const gems = d.gemsKnown && d.gems ? `<div class="gemprice">💎 ${d.gems.toLocaleString()} 젬</div>` : '';
-      el.innerHTML = `${d.itemImage ? `<img class="item" src="${esc(safeUrl(d.itemImage))}">` : '<div class="emoji">🎁</div>'}
+      el.innerHTML = `${safeUrl(d.itemImage) ? `<img class="item" referrerpolicy="no-referrer" src="${esc(safeUrl(d.itemImage))}">` : '<div class="emoji">🎁</div>'}
         <div class="big">${esc(d.nickname)}</div>
         <div class="sub">${esc(d.item || '후원')}${d.count > 1 ? ' × ' + d.count : ''}${testTag(test)}</div>${gems}`;
+      // 상품 사진을 불러오지 못하면 깨진 그림 대신 선물상자를 보여 준다
+      const pic = el.querySelector('img.item');
+      if (pic) pic.onerror = () => { const g = document.createElement('div'); g.className = 'emoji'; g.textContent = '🎁'; pic.replaceWith(g); };
       const ds = state.design.donation;
       if (!el.dataset.shown && !d.sample) {
         el.dataset.shown = '1';
@@ -436,7 +446,7 @@
     const chat = (nickname, message, r) => ({ sample: true, nickname, message, style: r ? role(r) : {}, highlight: Boolean(r) });
     const entry = (nickname, tpl, r) => ({ sample: true, nickname, role: r || 'normal', style: d.roles[r] ? role(r) : {}, text: String(tpl || '').replace(/\{nick\}/g, nickname).replace(/\{boost\}/g, '부스트') });
     if (id === 'chat') return [chat('딸기우유', '안녕하세요!'), chat('반짝별', '오늘 방송 너무 좋아요', 'vip'), chat('든든곰', '다들 어서오세요~', 'manager'), chat('민트초코', '아바타 예뻐요!!')];
-    if (id === 'donation') return [{ sample: true, nickname: '별빛토끼', item: '예시 선물', count: 1, gems: 100, gemsKnown: true }];
+    if (id === 'donation') return [{ sample: true, nickname: '별빛토끼', item: state.sampleGift?.name || '예시 선물', itemImage: state.sampleGift?.image || '', count: 1, gems: 100, gemsKnown: true }];
     if (id === 'boost') return [{ sample: true, nickname: '구름사탕', kind: '부스트', count: 1, style: {} }];
     if (id === 'entry') return [
       entry('딸기우유', d.entry.welcome), entry('반짝별', d.roles.vip.welcome, 'vip'),
@@ -512,7 +522,7 @@
 
   function onState(s) {
     state = s;
-    const sig = JSON.stringify([s.layout, s.design, s.modules, page === 'all' ? null : 0]);
+    const sig = JSON.stringify([s.layout, s.design, s.modules, page === 'all' ? null : 0, isPreview && page === 'donation' ? s.sampleGift : null]);
     if (sig !== layoutSig) { layoutSig = sig; build(); }
     for (const { module, inst, host } of instances) {
       // 부스트를 입장 알림에 함께 표시하는 경우 부스트 전용 영역은 비워 둔다

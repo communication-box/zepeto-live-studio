@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, patch, call, safe, ROLE_LABEL } from '../api';
-import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick, ModuleColors } from '../ui';
+import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick, ModuleColors, ModuleFontWeight } from '../ui';
 import { setDesign } from './Chat';
 
 const CollectNote = ({ k }: { k: 'donation' | 'join' | 'boost' | 'follow' }) => {
@@ -25,7 +25,7 @@ function GiftValues() {
           {known.length === 0 && <tr><td colSpan={4} className="muted center">아직 받은 선물이 없습니다. 실제 방송에서 선물이 들어오면 여기에 추가됩니다.</td></tr>}
           {known.map((g) => (
             <tr key={g.name}>
-              <td>{g.image ? <img src={g.image} alt="" style={{ width: 22, height: 22 }} /> : null}</td>
+              <td>{g.image ? <img src={g.image} alt="" referrerPolicy="no-referrer" style={{ width: 32, height: 32, objectFit: 'contain' }} /> : null}</td>
               <td>{g.name}</td>
               <td><input type="number" min={0} style={{ width: 110 }} placeholder="미설정" defaultValue={values[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setValue', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
               <td><input type="number" min={0} max={60} step={0.5} style={{ width: 110 }} placeholder="없음 (바로)" defaultValue={effects[g.name] ?? ''} onBlur={(e) => safe(call('gifts:setEffect', g.name, e.target.value === '' ? null : Number(e.target.value)))} /></td>
@@ -68,7 +68,6 @@ export function DonationPage() {
     <div className="col">
       <ModuleHeader id="donation" path="donation" title="후원 관리" desc="실제로 수집된 후원 이벤트를 알림으로 표시합니다. 여러 후원은 대기열로 차례대로 표시되고, 같은 후원자의 같은 아이템은 묶어서 표시됩니다." />
       <CollectNote k="donation" />
-      <GiftValues />
       <div className="grid2">
         <Card title="후원 연출">
           <Row label="표시 시간(초)"><Num value={d.donation.seconds} min={2} max={30} onChange={(v) => set('seconds', v)} /></Row>
@@ -79,9 +78,11 @@ export function DonationPage() {
           <p className="muted small">특별 후원은 큰 알림과 폭죽 효과로 표시됩니다. VIP·매니저의 후원에는 역할 배지와 역할 색상이 함께 적용됩니다.</p>
         </Card>
         <AlertLook mod="donation" />
+        <ModuleFontWeight id="donation" />
         <ModuleColors id="donation" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />
-        <Card title="미리보기"><Preview path="donation" height={320} /><div className="inline"><button onClick={() => safe(call('test:run', 'donation'))}>테스트 후원</button><button onClick={() => safe(call('test:run', 'specialDonation'))}>특별 후원</button><button onClick={() => safe(call('test:run', 'vipDonation'))}>VIP 후원</button></div></Card>
+        <Card title="미리보기"><Preview path="donation" height={320} /><div className="inline"><button onClick={() => safe(call('test:run', 'donation'))}>테스트 후원</button><button onClick={() => safe(call('test:run', 'specialDonation'))}>특별 후원</button><button onClick={() => safe(call('test:run', 'vipDonation'))}>VIP 후원</button></div><p className="muted small">후원 알림에는 받은 상품의 사진이 나옵니다. 제페토 방송 화면을 한 번 열면 상품 사진 목록을 읽어 옵니다. 사진을 찾지 못한 상품만 선물상자(🎁)로 표시합니다.</p></Card>
       </div>
+      <GiftValues />
     </div>
   );
 }
@@ -111,6 +112,7 @@ export function GemGoalPage() {
           <Preview path="gem-goal" height={130} />
           <button onClick={() => safe(call('test:run', 'gemReached'))}>달성 연출 테스트</button>
         </Card>
+        <ModuleFontWeight id="gemGoal" />
         <ModuleColors id="gemGoal" fields={[['panel', '배경'], ['border', '테두리'], ['text', '제목·남은 젬 글자'], ['track', '진행률 바 배경'], ['pct', '진행률 숫자']]}>
           <Row label="진행률 바"><Color value={s.design.moduleThemes?.gemGoal?.colors?.bar ?? d.barColor} onChange={(v) => setDesign({ moduleThemes: { gemGoal: { colors: { bar: v } } } })} /></Row>
         </ModuleColors>
@@ -141,6 +143,7 @@ export function EntryPage() {
           <Row label="묶어서 표시(ms)" hint="이 시간 안의 여러 입장을 한 번에"><Num value={d.entry.groupWindowMs} min={0} max={5000} step={100} onChange={(v) => setE('groupWindowMs', v)} /></Row>
           <Row label="효과음"><AssetPick kind="sound" value={d.entry.sound} onChange={(v) => setE('sound', v)} /></Row>
         </Card>
+        <ModuleFontWeight id="entry" note="VIP·매니저 전용 화면과, 입장 알림 줄에 함께 나오는 부스트·팔로우 글씨에도 적용됩니다." />
         <ModuleColors id="entry" fields={[['panel', '배경'], ['border', '테두리', '일반 시청자'], ['text', '글자']]} />
         <Card title="미리보기">
           <Preview path="entry" height={210} />
@@ -188,6 +191,7 @@ export function BoostPage() {
         </Card>
         {d.boost.showIn === 'own' && <AlertLook mod="boost" />}
         {d.boost.showIn === 'own' && <ModuleColors id="boost" fields={[['panel', '배경'], ['accent', '테두리'], ['nick', '이름 글자'], ['text', '내용 글자']]} />}
+        {d.boost.showIn === 'own' ? <ModuleFontWeight id="boost" /> : <ModuleFontWeight id="entry" note="부스트가 입장 알림 줄에 함께 나오므로 입장 알림의 글씨 두께를 같이 씁니다." />}
         <Card title="미리보기"><Preview path={d.boost.showIn === 'own' ? 'boost' : 'entry'} height={220} /><div className="inline"><button onClick={() => safe(call('test:run', 'boost'))}>테스트 부스트</button><button onClick={() => safe(call('test:run', 'boostNth'))}>테스트 3번째 부스트</button></div></Card>
       </div>
     </div>
@@ -206,6 +210,7 @@ export function RankingPage() {
           <Row label="표시 인원"><Num value={s.design.ranking.size} min={1} max={10} onChange={(v) => setDesign({ ranking: { size: v } })} /></Row>
           <p className="muted small">1~3위는 특별 배경으로 표시되고, VIP·매니저는 순위표에 배지가 표시됩니다.</p>
         </Card>
+        <ModuleFontWeight id="ranking" />
         <ModuleColors id="ranking" fields={[['panel', '배경'], ['border', '테두리'], ['accent', '제목·점수'], ['text', '이름 글자']]} />
         <Card title="미리보기"><Preview path="ranking" height={360} /><button onClick={() => safe(call('test:run', 'ranking'))}>테스트 순위 변경</button></Card>
       </div>

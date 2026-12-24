@@ -20,7 +20,7 @@ ipcRenderer.on('zw:rules', (_e, rules) => collector && rules && collector.setRul
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start);
 else start();
 
-// 현재 라이브 선물 목록(이름) 읽기: 제페토 페이지가 채팅 목록에 넘기는 선물 목록 데이터를 읽기만 한다.
+// 현재 라이브 선물 목록(이름·사진 주소) 읽기: 제페토 페이지가 채팅 목록에 넘기는 선물 목록 데이터를 읽기만 한다.
 // 페이지 구조가 바뀌어 못 읽으면 조용히 넘어간다 (선물은 받을 때 자동으로 추가되므로 기능에는 영향 없음).
 const CATALOG_JS = `(() => {
   try {
@@ -33,7 +33,7 @@ const CATALOG_JS = `(() => {
         const [f, d] = q.shift();
         if (!f || d > 8) continue;
         const items = f.memoizedProps && f.memoizedProps.liveItems;
-        if (items && typeof items === 'object') return Object.values(items).map((i) => ({ id: String(i.id || ''), name: String(i.name || '') })).filter((i) => i.name);
+        if (items && typeof items === 'object') return Object.values(items).map((i) => ({ id: String(i.id || ''), name: String(i.name || ''), image: String(i.thumbnail || '') })).filter((i) => i.name);
         q.push([f.child, d + 1]); q.push([f.sibling, d]);
       }
     }

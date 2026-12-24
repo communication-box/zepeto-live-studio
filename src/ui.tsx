@@ -150,3 +150,19 @@ export function FontSelect({ value, onChange, allowDefault }: { value: string; o
   if (v && !opts.some(([k]) => k === v)) opts.push([v, v]);
   return <Select value={v} onChange={onChange} options={opts} />;
 }
+
+// 모듈별 글씨 두께. 정하지 않으면 실시간 채팅과 같은 보통(400) 두께로 나온다.
+const WEIGHTS: [string, string][] = [['300', '얇게'], ['400', '보통 (실시간 채팅과 같음)'], ['500', '중간'], ['600', '약간 굵게'], ['700', '굵게'], ['900', '아주 굵게']];
+const WEIGHT_MODULES = ['donation', 'gemGoal', 'entry', 'boost', 'ranking', 'luckyDrop'];
+export function ModuleFontWeight({ id, note }: { id: string; note?: string }) {
+  const own = useStore((s) => s.settings.design.fontWeights) || {};
+  const value = own[id] ?? 400;
+  const save = (ids: string[], v: number) => patch({ design: { fontWeights: Object.fromEntries(ids.map((m) => [m, v])) } });
+  return (
+    <Card title="글씨 두께">
+      <Row label="두께"><Select value={String(value)} onChange={(v) => save([id], Number(v))} options={WEIGHTS} /></Row>
+      <Row label="다른 모듈에도 적용" hint="실시간 채팅은 바뀌지 않음"><button type="button" onClick={() => safe(Promise.resolve(save(WEIGHT_MODULES, value)), '모든 모듈의 글씨 두께를 맞췄습니다')}>모든 모듈을 이 두께로</button></Row>
+      <p className="muted small">{note ? note + ' ' : ''}프리텐다드는 모든 단계가 다르게 보입니다. 다른 글꼴은 가지고 있는 두께 중 가까운 것으로 나와 일부 단계가 같게 보일 수 있습니다.</p>
+    </Card>
+  );
+}
