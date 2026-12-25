@@ -6,9 +6,9 @@ const { TranslateService } = require('./index');
 const { SecretStore } = require('./secret');
 const { Mic } = require('./mic');
 
-function setupTranslate({ db, userData, overlayDir, safeStorage, send, engineOptions = global.__zlsTranslateEngineOptions }) {
+function setupTranslate({ db, userData, overlayDir, safeStorage, send, sendChat, engineOptions = global.__zlsTranslateEngineOptions }) {
   const mic = new Mic();
-  const service = new TranslateService({ db, secret: new SecretStore(userData, safeStorage), mic, overlayDir, filesDir: path.join(userData, 'subtitles'), engineOptions });
+  const service = new TranslateService({ db, secret: new SecretStore(userData, safeStorage), mic, overlayDir, filesDir: path.join(userData, 'subtitles'), engineOptions, sendChat });
   mic.on = {
     audio: (b) => service.onMicAudio(b), pause: () => service.onMicPause(), state: (s, e) => service.onMicState(s, e),
     level: (db_, open) => send('translate', { type: 'level', db: db_, open }), devices: (list) => send('translate', { type: 'devices', list }),
@@ -18,7 +18,20 @@ function setupTranslate({ db, userData, overlayDir, safeStorage, send, engineOpt
 
   return {
     service,
+    // 이벤트 엔진에 붙는 독립 모듈. 여기서 난 오류는 다른 모듈로 번지지 않는다
+    watchChat(studio) {
+      studio.engine.use('foreignComments', ({ event: e, isTest, filtered }) => {
+        if (e.eventType !== 'CHAT_MESSAGE' || isTest || filtered || studio.isMe(e.payload)) return; // 내가 보낸 답변은 해석하지 않는다
+        service.onComment({ nickname: e.payload.nickname, text: e.payload.message });
+      });
+    },
     registerIpc(h) {
+      h('comments:test', (t) => service.testComment(t));
+      h('comments:retry', (id) => service.comments.retry(id));
+      h('comments:dismiss', (id) => service.comments.dismiss(id));
+      h('comments:clear', () => service.comments.clear());
+      h('comments:translate', (id, t) => service.comments.translateReply(id, t));
+      h('comments:send', (id, t) => service.comments.send(id, t));
       h('translate:state', () => service.state());
       h('translate:patch', (p) => service.patch(p));
       h('translate:setKey', (k) => service.setKey(k));

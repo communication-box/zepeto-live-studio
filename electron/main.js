@@ -288,6 +288,14 @@ async function sendZepetoChat(text) {
   }
 }
 
+// 외국어 댓글 답변: 사용자가 보내기를 눌렀을 때 한 줄을 보낸다
+async function sendReply(text, nickname) {
+  let r = await sendZepetoChat(text);
+  if (!r.ok && /이미 다른 글자/.test(r.reason)) { await new Promise((ok) => setTimeout(ok, 1200)); r = await sendZepetoChat(text); } // 자동 채팅이 보내는 중이었을 수 있다
+  studio.autoChat.record({ text, type: 'REPLY', nickname, status: r.ok ? 'sent' : 'failed', reason: r.reason });
+  return r;
+}
+
 async function checkAutoChat() {
   if (!zw || zw.isDestroyed()) {
     setAutoChatStatus({ checked: true, loggedIn: null, inputFound: null, reason: '제페토 창이 열려 있지 않습니다. 방송 연결에서 제페토 창을 여세요.' });
@@ -567,7 +575,8 @@ app.whenReady().then(async () => {
   rules = new RulesManager(USER(), app.getVersion());
   // 번역 모듈에 문제가 있어도 프로그램은 그대로 시작한다
   try {
-    translate = setupTranslate({ db, userData: USER(), overlayDir: path.join(__dirname, '..', 'overlay'), safeStorage, send });
+    translate = setupTranslate({ db, userData: USER(), overlayDir: path.join(__dirname, '..', 'overlay'), safeStorage, send, sendChat: sendReply });
+    translate.watchChat(studio);
   } catch (e) { console.error('번역 모듈을 시작하지 못했습니다', e); }
   server = new LocalServer(studio, {
     overlayDir: path.join(__dirname, '..', 'overlay'), fontsDir: path.join(__dirname, '..', 'dist', 'fonts'), assetsDir: ASSETS(), onExtensionMessage, onExtensionStatus, subtitles: translate?.service.subs,

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useStore, call, safe, patch, fmtTime } from '../api';
 import { Card, Toggle, Preview } from '../ui';
+import { useTranslate } from '../translate';
+import { CommentList } from './Comments';
 
 const TYPE_LABEL: Record<string, string> = {
   CHAT_MESSAGE: '채팅', DONATION: '후원', VIEWER_JOIN: '입장', BOOST: '부스트', FOLLOW: '팔로우', GEM_PROGRESS: '젬 목표', RANKING_UPDATE: '순위',
@@ -32,6 +34,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
   const init = useStore((s) => s.init);
   const log = useStore((s) => s.log);
   const errors = useStore((s) => s.errors);
+  const tr = useTranslate();
   const [recent, setRecent] = useState<any[]>([]);
   useEffect(() => { call('stats:list').then((r) => setRecent(r.slice(0, 5))); }, [st.sessionId]);
 
@@ -64,6 +67,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <TestPanel />
       </div>
       <div className="col">
+        {tr?.config.comments.on && <Card title="외국어 댓글" right={<button onClick={() => go('comments')}>모두 보기</button>}><CommentList t={tr} limit={3} /></Card>}
         <Card title="통합 오버레이 미리보기"><Preview path="all" height={480} /></Card>
         <Card title="실시간 이벤트 로그">
           <div className="log">

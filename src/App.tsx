@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore, useToastHost, call, safe } from './api';
 import Dashboard from './pages/Dashboard';
 import Connect from './pages/Connect';
@@ -13,11 +13,12 @@ import VipFxPage from './pages/VipFx';
 import LuckyDropPage from './pages/LuckyDrop';
 import AutoChatPage from './pages/AutoChat';
 import TranslatePage from './pages/Translate';
+import CommentsPage from './pages/Comments';
 import { useTranslate, micOk } from './translate';
 
 // 메뉴는 하는 일별로 묶는다
 const MENU_GROUPS: [string, [string, string, string][]][] = [
-  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['translate', '실시간 번역', '文'], ['stats', '방송 통계', '▤']]],
+  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['translate', '실시간 번역', '文'], ['comments', '외국어 댓글', '答'], ['stats', '방송 통계', '▤']]],
   ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛'], ['lucky', '럭키드롭', '♣']]],
   ['시청자 · VIP', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]],
   ['꾸미기', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
@@ -60,11 +61,17 @@ export default function App() {
   const settings = useStore((s) => s.settings);
   const init = useStore((s) => s.init);
   const tr = useTranslate();
+  // 외국어 댓글 화면을 보지 않는 동안 새로 온 댓글 수
+  const [seen, setSeen] = useState(0);
+  const replies = tr?.comments.items || [];
+  const newest = replies.length ? replies[replies.length - 1].id : 0;
+  useEffect(() => { if (page === 'comments') setSeen(newest); }, [page, newest]);
+  const unread = replies.filter((i: any) => i.id > seen).length;
   const toasts = useToastHost();
   const go = (p: string) => setPage(p);
 
   const body = {
-    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, translate: <TranslatePage />, lucky: <LuckyDropPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
+    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, translate: <TranslatePage />, comments: <CommentsPage go={go} />, lucky: <LuckyDropPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
     entry: <EntryPage />, boost: <BoostPage />, ranking: <RankingPage />, vip: <Viewers fixedRole="vip" />, manager: <Viewers fixedRole="manager" />,
     viewers: <Viewers />, editor: <Editor />, themes: <Themes />, stats: <Stats />, settings: <Settings />,
   }[page];
@@ -78,7 +85,7 @@ export default function App() {
             <div key={group} className="navgroup">
               <div className="navlabel">{group}</div>
               {items.map(([id, label, ic]) => (
-                <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}</button>
+                <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}{id === 'comments' && page !== id && unread > 0 && <span className="unread">{unread}</span>}</button>
               ))}
             </div>
           ))}

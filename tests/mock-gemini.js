@@ -3,7 +3,7 @@ const http = require('http');
 const { WebSocketServer } = require('ws');
 
 async function mockGemini(opts = {}) {
-  const m = { calls: [], sessions: [], audio: 0, ends: 0, opts, say: ['안녕하세요! 오늘 방송에 와주셔서 정말 감사합니다.'] };
+  const m = { calls: [], sessions: [], audio: 0, ends: 0, opts, detect: (t) => (/[ぁ-ん]/.test(t) ? 'ja' : /[ก-๛]/.test(t) ? 'th' : /bonjour/i.test(t) ? 'other' : 'en'), say: ['안녕하세요! 오늘 방송에 와주셔서 정말 감사합니다.'] };
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (d) => { body += d; });
@@ -14,11 +14,19 @@ async function mockGemini(opts = {}) {
       if (req.method === 'GET') return send(200, { name: model });
       const b = JSON.parse(body);
       const input = JSON.parse(b.contents[0].parts[0].text);
-      const langs = Object.keys(b.generationConfig.responseSchema.items.properties).filter((k) => k !== 'n');
-      const call = { model, langs, input, system: b.systemInstruction.parts[0].text, at: Date.now() };
+      const schema = b.generationConfig.responseSchema || JSON.parse(b.systemInstruction.parts[0].text.split('matching this schema:\n')[1]);
+      const props = (schema.items || schema).properties;
+      const kind = props.lang ? 'comments' : props.n ? 'subtitle' : 'reply';
+      const langs = kind === 'subtitle' ? Object.keys(props).filter((k) => k !== 'n') : kind === 'comments' ? props.lang.enum : [];
+      const call = { kind, config: b.generationConfig, model, langs, input, system: b.systemInstruction.parts[0].text, at: Date.now() };
       m.calls.push(call);
       const special = m.opts.onCall && (await m.opts.onCall(call, m.calls.length));
       if (special?.status) return send(special.status, special.body || {});
+      const say = (o, wrap = '') => send(200, { candidates: [{ content: { parts: [{ text: '생각', thought: true }, { text: wrap + JSON.stringify(o) + wrap }] } }] });
+      const fixed = m.opts.answer && m.opts.answer(kind, input);
+      if (fixed) return say(fixed);
+      if (kind === 'reply') return say({ text: `<${input.answer}>`, meaning: `뜻 ${input.answer}`, ...special?.reply }, special?.wrap);
+      if (kind === 'comments') return say(input.items.map((i) => ({ n: i.n, meaning: `해석: ${i.text}`, lang: m.detect(i.text), replies: props.replies ? [{ text: 'Thank you!', meaning: '고마워요!' }, { text: 'x'.repeat(120), meaning: '너무 긴 답변' }] : undefined })), special?.wrap);
       const list = input.items.map((i) => ({ n: i.n, ...Object.fromEntries(langs.filter((l) => !special?.omit?.includes(l)).map((l) => [l, `[${l}] ${i.text}`])) }));
       send(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(list) }] } }] });
     });
@@ -45,7 +53,7 @@ async function mockGemini(opts = {}) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  m.engineOptions = { stt: { urlBase: `ws://127.0.0.1:${port}/live`, backoffMs: 30 }, translator: { urlBase: `http://127.0.0.1:${port}/v1beta`, timeoutMs: 1500 }, pipeline: { retryMs: 20 } };
+  m.engineOptions = { stt: { urlBase: `ws://127.0.0.1:${port}/live`, backoffMs: 30 }, translator: { urlBase: `http://127.0.0.1:${port}/v1beta`, timeoutMs: 1500 }, pipeline: { retryMs: 20 }, comments: { retryMs: 20 } };
   m.close = () => { for (const s of m.sessions) s.ws.terminate(); wss.close(); server.closeAllConnections?.(); server.close(); };
   return m;
 }

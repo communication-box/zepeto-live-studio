@@ -37,6 +37,8 @@ const DEFAULTS = {
   enabled: false,
   engine: 'gemini',
   plan: 'free', // free: 무료 한도에 맞춰 언어를 묶어 한 번에 요청, paid: 언어별로 동시에 요청
+  modelMode: 'quality', // quality: 빠르고 자연스러운 모델부터, volume: 하루 한도가 큰 Gemma 4만
+  comments: { on: false, suggest: true }, // 외국어 댓글 해석, 추천 답변
   mic: { id: '', label: '' },
   sensitivity: 60, // 0~100. 높을수록 작은 소리도 말로 본다
   inputLang: 'ko',
@@ -78,7 +80,8 @@ function normalize(saved) {
   const c = merge(DEFAULTS, isObj(saved) ? saved : {});
   const styles = isObj(c.styles) ? c.styles : {};
   return {
-    enabled: Boolean(c.enabled), engine: 'gemini', plan: pick(c.plan, ['free', 'paid'], 'free'),
+    enabled: Boolean(c.enabled), engine: 'gemini', plan: pick(c.plan, ['free', 'paid'], 'free'), modelMode: pick(c.modelMode, ['quality', 'volume'], 'quality'),
+    comments: { on: Boolean(c.comments?.on), suggest: c.comments?.suggest !== false },
     mic: { id: String(c.mic?.id || '').slice(0, 300), label: String(c.mic?.label || '').slice(0, 300) },
     sensitivity: num(c.sensitivity, 0, 100, 60),
     inputLang: pick(c.inputLang, INPUT_LANGS.map((l) => l.code), 'ko'), autoDetect: Boolean(c.autoDetect),

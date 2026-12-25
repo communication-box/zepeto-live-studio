@@ -11,7 +11,7 @@ const BATCH = 6;
 const CACHE_MAX = 500;
 
 class Pipeline extends EventEmitter {
-  // options(): { langs, glossary, speaker, inputName, split }
+  // options(): { langs, glossary, speaker, inputName, split, models }
   constructor({ translator, limits, options, staleMs = STALE_MS, retryMs = 700 }) {
     super();
     Object.assign(this, { translator, limits, options, staleMs, retryMs });
@@ -82,7 +82,7 @@ class Pipeline extends EventEmitter {
     while (this.active < (this.options().split ? 14 : 2)) {
       const ready = this.jobs.filter((j) => !(j.notBefore > now));
       if (!ready.length) { for (const j of this.jobs) next = Math.min(next, j.notBefore - now); break; }
-      const got = this.limits.take();
+      const got = this.limits.take(this.options().models);
       if (!got.model) {
         if (got.wait === Infinity) {
           const err = new ServiceError('quota', '오늘의 번역 한도를 모두 썼습니다.', { daily: true });

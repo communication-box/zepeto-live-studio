@@ -3,7 +3,7 @@ import { useStore, patch, call, safe, fmtTime } from '../api';
 import { Card, Row, Toggle, Num, Select, Text } from '../ui';
 
 const STATUS_LABEL: Record<string, string> = { sent: '보냄', failed: '실패', skipped: '건너뜀', dropped: '건너뜀', preview: '테스트' };
-const TYPE_LABEL: Record<string, string> = { VIEWER_JOIN: '입장', BOOST: '부스트', DONATION: '후원', FOLLOW: '팔로우', GREETING: '정기 인삿말', MANUAL: '직접 전송' };
+const TYPE_LABEL: Record<string, string> = { VIEWER_JOIN: '입장', BOOST: '부스트', DONATION: '후원', FOLLOW: '팔로우', GREETING: '정기 인삿말', MANUAL: '직접 전송', REPLY: '댓글 답변' };
 
 function useAutoChatLog() {
   const [log, setLog] = useState<any[]>([]);

@@ -12,6 +12,8 @@ const { SecretStore } = require('../electron/translate/secret');
 const { Limits } = require('../electron/translate/limits');
 const { Gate } = require('../electron/translate/gate');
 const { normalize, LANG_CODES } = require('../electron/translate/config');
+const { GEMMA, FLASH } = require('../electron/translate/translator-gemini');
+const { candidates } = require('../electron/translate/comments');
 const { mockGemini, KEY } = require('./mock-gemini');
 
 const OVERLAY = path.join(__dirname, '..', 'overlay');
@@ -21,16 +23,17 @@ async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.n
 
 async function setup(opts, { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zls-tr-')), key = true, langs = ['ja', 'en'] } = {}) {
   const mock = await mockGemini(opts);
+  const sent = [];
   const db = new Database(dir);
   await db.open();
   const mic = { calls: [], start(o) { this.calls.push(['start', o]); }, stop() { this.calls.push(['stop']); }, configure(o) { this.calls.push(['configure', o]); } };
-  const make = () => new TranslateService({ db, secret: new SecretStore(dir, safeStorage), mic, overlayDir: OVERLAY, filesDir: path.join(dir, 'subtitles'), engineOptions: mock.engineOptions });
+  const make = () => new TranslateService({ db, secret: new SecretStore(dir, safeStorage), mic, overlayDir: OVERLAY, filesDir: path.join(dir, 'subtitles'), engineOptions: mock.engineOptions, sendChat: async (text, nick) => { sent.push([nick, text]); return mock.sendResult || { ok: true }; } });
   const tr = make();
   if (key) await tr.setKey(KEY);
   tr.patch({ targets: Object.fromEntries(LANG_CODES.map((l) => [l, { on: langs.includes(l) }])) });
   const speak = () => { const b = Buffer.alloc(3200, 1); for (let i = 0; i < 4; i++) tr.onMicAudio(b); tr.onMicPause(); };
   const close = () => { tr.shutdown(); mock.close(); db.db && db.close(); };
-  return { mock, db, mic, tr, dir, speak, make, close };
+  return { sent, mock, db, mic, tr, dir, speak, make, close };
 }
 const done = (tr, n, lang) => () => tr.pipe?.items[n]?.langs[lang]?.status === 'done';
 
@@ -96,6 +99,7 @@ test('번역: 분당 한도가 차면 밀린 문장을 묶고, 하루 한도가 
   x.tr.testText('첫째 문장');
   await until(done(x.tr, 0, 'en'));
   assert.deepStrictEqual(x.mock.calls.map((c) => c.model), ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  for (const m of GEMMA) { x.tr.limits.state.get(m).until = Date.now() + 200; }
   const s = x.tr.limits.state.get('gemini-3.1-flash-lite');
   s.tokens = 0; s.at = Date.now();
   for (const t of ['둘째 문장', '셋째 문장', '넷째 문장']) x.tr.pipe.add(t);
@@ -108,8 +112,12 @@ test('번역: 분당 한도가 차면 밀린 문장을 묶고, 하루 한도가 
   assert.strictEqual(x.mock.calls[2].input.items.length, 3);
   assert.deepStrictEqual(x.mock.calls[2].input.context, ['첫째 문장']);
   x.tr.limits.hit('gemini-3.1-flash-lite', { kind: 'quota', daily: true });
+  x.tr.pipe.add('다른 문장');
+  await until(done(x.tr, 4, 'en'));
+  assert.strictEqual(x.mock.calls[3].model, 'gemma-4-26b-a4b-it', 'Flash-Lite를 다 쓰면 Gemma 4로 이어진다');
+  for (const m of GEMMA) x.tr.limits.hit(m, { kind: 'quota', daily: true });
   x.tr.pipe.add('다섯째 문장');
-  assert.strictEqual(x.tr.pipe.items[4].langs.en.status, 'failed');
+  assert.strictEqual(x.tr.pipe.items[5].langs.en.status, 'failed');
   assert.strictEqual(x.tr.state().problemKind, 'daily');
   x.close();
 });
@@ -308,5 +316,90 @@ test('말하는 언어와 같은 언어로는 번역하지 않는다', async () 
   assert.deepStrictEqual(x.tr.activeLangs(), ['ja']);
   x.tr.patch({ autoDetect: true });
   assert.deepStrictEqual(x.tr.activeLangs(), ['ja', 'en']);
+  x.close();
+});
+
+test('Gemma 4: 한도 우선이면 처음부터 쓰고, 생각을 끄며, 답 형식을 거부하면 형식 없이 다시 요청한다', async () => {
+  const x = await setup({ onCall: (c) => (c.config.responseSchema ? { status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'JSON mode is not enabled for this model' } } } : null) });
+  x.tr.patch({ modelMode: 'volume' });
+  x.tr.testText('안녕하세요');
+  await until(done(x.tr, 0, 'en'));
+  assert.deepStrictEqual(x.mock.calls.map((c) => [c.model, Boolean(c.config.responseSchema), c.config.thinkingConfig?.thinkingLevel]), [[GEMMA[0], true, 'MINIMAL'], [GEMMA[0], false, 'MINIMAL']]);
+  assert.strictEqual(x.tr.pipe.items[0].langs.ja.text, '[ja] 안녕하세요');
+  x.tr.testText('반가워요');
+  await until(done(x.tr, 1, 'en'));
+  assert.strictEqual(x.mock.calls.length, 3, '다음부터는 바로 통하는 형식으로 요청');
+  assert.ok(!x.tr.translator.order('subtitle', { plan: 'paid', modelMode: 'volume' }).some((m) => GEMMA.includes(m)), '유료에서는 무료 전용 모델을 쓰지 않는다');
+  x.close();
+});
+
+test('외국어 댓글: 켠 언어일 수 있는 댓글만 고른다', () => {
+  const all = LANG_CODES;
+  const c = (t, l = all) => candidates(t, l).join();
+  assert.strictEqual(c('오늘 방송 재밌어요 lol'), '');
+  assert.strictEqual(c('ㅋㅋㅋㅋ'), '');
+  for (const t of ['😊😊', '12345', '!!!', 'https://example.com', '❤️', 'w']) assert.strictEqual(c(t), '', t);
+  assert.strictEqual(c('かわいい！'), 'ja');
+  assert.strictEqual(c('かわいい！', ['en']), '');
+  assert.strictEqual(c('สวยมาก'), 'th');
+  assert.strictEqual(c('你好可爱'), 'zh-CN,zh-TW,ja'.split(',').join());
+  assert.strictEqual(c('你好', ['zh-TW', 'en']), 'zh-TW');
+  assert.strictEqual(c('so cute!!', ['es', 'th']), 'es');
+  assert.strictEqual(c('so cute!!', ['ja', 'th']), '');
+});
+
+test('외국어 댓글: 해석과 추천 답변을 만들고, 켜지 않은 언어는 목록에 올리지 않는다', async () => {
+  const x = await setup();
+  x.tr.onComment({ nickname: 'Amy', text: 'You look great' });
+  await wait(30);
+  assert.strictEqual(x.mock.calls.length, 0, '꺼져 있으면 요청하지 않는다');
+  x.tr.patch({ comments: { on: true } });
+  for (const [nickname, text] of [['Amy', 'You look great'], ['Amy', 'You look great!'], ['유키', 'かわいい！'], ['Luc', 'Bonjour à tous'], ['민수', '안녕하세요'], ['Som', 'สวยมาก']]) x.tr.onComment({ nickname, text });
+  await until(() => x.tr.comments.items.length === 2 && !x.tr.comments.active);
+  assert.strictEqual(x.mock.calls.length, 1, '여러 댓글을 묶어 한 번에');
+  assert.strictEqual(x.mock.calls[0].model, GEMMA[1], '자막과 다른 모델을 써서 한도를 나눈다');
+  assert.deepStrictEqual(x.mock.calls[0].input.items.map((i) => i.text), ['You look great', 'かわいい！', 'Bonjour à tous']);
+  assert.ok(!JSON.stringify(x.mock.calls[0].input).includes('Amy'), '닉네임은 보내지 않는다');
+  const [a, b] = x.tr.state().comments.items;
+  assert.deepStrictEqual([a.lang, a.meaning, a.replies.length, b.lang], ['en', '해석: You look great', 1, 'ja'], '100자를 넘는 추천 답변은 뺀다');
+  assert.strictEqual(x.sent.length, 0, '자동으로 답하지 않는다');
+  x.close();
+});
+
+test('외국어 댓글: 내가 쓴 답변을 번역하고, 보내기를 눌렀을 때만 채팅에 보낸다', async () => {
+  const x = await setup({ onCall: (c) => (c.kind === 'reply' ? { wrap: '```' } : null) });
+  x.tr.patch({ comments: { on: true, suggest: false }, glossary: [{ source: '연월', en: 'Yeonwol' }] });
+  x.tr.onComment({ nickname: 'Amy', text: 'hello there' });
+  await until(() => x.tr.comments.items[0]?.status === 'done');
+  const { id, replies } = x.tr.comments.items[0];
+  assert.deepStrictEqual(replies, []);
+  const r = await x.tr.comments.translateReply(id, '연월이라고 불러 주세요');
+  assert.deepStrictEqual(r, { text: '<연월이라고 불러 주세요>', meaning: '뜻 연월이라고 불러 주세요', tooLong: false });
+  assert.match(x.mock.calls.at(-1).system, /en="Yeonwol"/);
+  assert.strictEqual(x.sent.length, 0);
+  await assert.rejects(x.tr.comments.send(id, 'a'.repeat(101)), /100자까지/);
+  x.mock.sendResult = { ok: false, reason: '제페토에 로그인되어 있지 않습니다' };
+  await assert.rejects(x.tr.comments.send(id, r.text), /로그인/);
+  assert.strictEqual(x.tr.comments.items[0].sent, '');
+  x.mock.sendResult = null;
+  await x.tr.comments.send(id, r.text);
+  assert.strictEqual(x.tr.comments.items[0].sent, r.text);
+  assert.deepStrictEqual(x.sent.at(-1), ['Amy', r.text]);
+  x.close();
+});
+
+test('외국어 댓글: 실패하면 다시 해석할 수 있고, 시험 댓글은 보내지 않으며, 자막 번역에 영향을 주지 않는다', async () => {
+  let broken = true;
+  const x = await setup({ onCall: (c) => broken && c.kind === 'comments' && { status: 500 } });
+  x.tr.testComment('hello there');
+  x.tr.testText('안녕하세요');
+  await until(() => x.tr.comments.items[0]?.status === 'failed');
+  assert.ok(done(x.tr, 0, 'en')());
+  assert.strictEqual(x.tr.state().problem, '');
+  broken = false;
+  x.tr.comments.retry(x.tr.comments.items[0].id);
+  await until(() => x.tr.comments.items[0].status === 'done');
+  await assert.rejects(x.tr.comments.send(x.tr.comments.items[0].id, 'hi'), /시험 댓글/);
+  assert.throws(() => x.tr.testComment('안녕하세요'), /켜 둔 번역 언어/);
   x.close();
 });

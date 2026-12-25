@@ -30,6 +30,7 @@ function KeyCard({ t }: { t: any }) {
       </div>
       {t.hasKey && !t.keyPersisted && <div className="warnbox small">이 PC에서 키를 암호화할 수 없어 저장하지 않았습니다. 프로그램을 다시 켜면 키를 다시 입력해야 합니다.</div>}
       <Row label="요금제" hint="Google 계정의 상태에 맞게 선택"><Select value={t.config.plan} onChange={(v) => set({ plan: v })} options={[['free', '무료 (여러 언어를 묶어 한 번에 요청)'], ['paid', '유료 결제 등록함 (언어별로 동시에 요청)']]} /></Row>
+      {t.config.plan === 'free' && <Row label="번역 모델" hint="무료 한도를 쓰는 방식"><Select value={t.config.modelMode} onChange={(v) => set({ modelMode: v })} options={[['quality', '품질 우선 (한도가 차면 Gemma 4로 자동 전환)'], ['volume', '한도 우선 (처음부터 Gemma 4만 사용)']]} /></Row>}
       {t.usage && <Row label="오늘 번역 요청"><span>{t.usage.count}회 <span className="muted small">({new Date(t.usage.resetAt).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}에 초기화)</span></span></Row>}
       <p className="muted small">키는 이 PC에 암호화해 저장하고 백업 파일에는 넣지 않습니다. 무료로 쓰면 마이크로 말한 내용과 번역이 Google의 제품 개선에 쓰일 수 있으니 개인 정보는 말하지 마세요. 무료 한도는 Google이 정하며 바뀔 수 있습니다.</p>
     </Card>

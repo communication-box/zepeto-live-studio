@@ -1,6 +1,6 @@
 // 개발용: 실제 Electron 앱에서 가짜 마이크 소리와 가짜 Gemini 서버로 번역 전체 흐름을 점검하고 화면을 캡처한다.
 // 사용: xvfb-run electron tests/translate-e2e.js <출력폴더>
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -75,6 +75,44 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   await js(`document.querySelector('.content').scrollTo(0, 99999)`);
   await wait(500);
   await shot(win, '5-설정화면-아래.png');
+  // 외국어 댓글: 가짜 제페토 방송 페이지에서 받은 댓글을 해석하고, 답변을 그 페이지의 입력창으로 보낸다
+  session.fromPartition('persist:zepeto').protocol.handle('https', () => new Response(`<!doctype html><body><ul id="list"></ul><textarea placeholder="채팅 보내기" maxlength="100" onkeydown="if(event.key==='Enter'){event.preventDefault();const li=document.createElement('li');li.textContent=this.value;list.append(li);this.value=''}"></textarea></body>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  win.setContentSize(1400, 1150);
+  await call('zepeto:open');
+  await wait(1200);
+  const zw = BrowserWindow.getAllWindows().find((w) => /zepeto\.me/.test(w.webContents.getURL()));
+  const chat = (nickname, message, more = {}) => ipcMain.emit('zw:event', { sender: zw.webContents }, { eventType: 'CHAT_MESSAGE', payload: { nickname, message, ...more } });
+  const real = {
+    'Your outfit is so cute today! Where did you get it?': ['en', '오늘 옷 너무 귀여워요! 어디서 샀어요?', [['Aww thank you so much! 💕', '어머 정말 고마워요! 💕'], ['Glad you like it! Which part do you like most?', '마음에 든다니 기뻐요! 어디가 제일 마음에 들어요?']]],
+    'はじめまして！声がとても素敵ですね': ['ja', '처음 뵙겠습니다! 목소리가 정말 멋지네요', [['はじめまして！来てくれてありがとう😊', '처음 뵙겠습니다! 와 줘서 고마워요 😊'], ['わぁ、嬉しいです！ゆっくりしていってね', '와, 기뻐요! 편하게 있다 가요']]],
+  };
+  mock.opts.answer = (kind, input) => (kind === 'comments' ? input.items.map((i) => { const r = real[i.text]; return { n: i.n, lang: r ? r[0] : 'other', meaning: r ? r[1] : '', replies: r ? r[2].map(([text, meaning]) => ({ text, meaning })) : [] }; }) : kind === 'reply' ? { text: '日本から来てくれたんですか？すごく嬉しいです！', meaning: '일본에서 와 준 거예요? 정말 기뻐요!' } : null);
+  await call('translate:patch', { comments: { on: true } });
+  await wait(300);
+  await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('대시보드')).click()`);
+  chat('Amy', Object.keys(real)[0]); chat('민수', '안녕하세요!'); chat('Luc', 'Bonjour tout le monde'); chat('ゆき', Object.keys(real)[1]);
+  chat('스트리머', 'Thank you all!', { isStreamer: true });
+  let cs;
+  for (let i = 0; i < 50; i++) { cs = (await call('translate:state')).comments; if (cs.items.length === 2) break; await wait(100); }
+  await wait(300);
+  check('켠 언어의 댓글만 목록에 나옴', cs.items.map((i) => i.lang).join() === 'en,ja', JSON.stringify(cs.items.map((i) => i.text)));
+  check('메뉴에 새 댓글 수 표시', await js(`document.querySelector('nav .unread')?.textContent`) === '2');
+  await shot(win, '6-대시보드.png');
+  await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('외국어 댓글')).click()`);
+  await wait(400);
+  const list = () => zw.webContents.executeJavaScript(`[...document.querySelectorAll('#list li')].map((l) => l.textContent)`);
+  check('누르기 전에는 보내지 않음', (await list()).length === 0);
+  // 화면의 단추를 실제로 누른다: Amy에게 추천 답변, ゆき에게 직접 쓴 답변
+  await js(`[...document.querySelectorAll('.fc')].find(f => f.textContent.includes('Amy')).querySelector('.fc-reply button:last-child').click()`);
+  await wait(1800);
+  check('추천 답변이 제페토 입력창으로 전송됨', (await list())[0] === 'Aww thank you so much! 💕', JSON.stringify(await list()));
+  await js(`(() => { const f = [...document.querySelectorAll('.fc')].find(f => f.textContent.includes('ゆき')); const i = f.querySelector('form input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '일본에서 와 준 거예요? 정말 기뻐요!'); i.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => f.querySelector('form button').click(), 100); })()`);
+  await wait(1200);
+  check('번역만 하고 아직 보내지 않음', (await list()).length === 1);
+  await shot(win, '7-외국어댓글.png');
+  await js(`document.querySelector('.fc-draft button.primary').click()`);
+  await wait(1800);
+  check('직접 쓴 답변이 번역되어 전송됨', (await list())[1] === '日本から来てくれたんですか？すごく嬉しいです！', JSON.stringify(await list()));
   console.log(bad ? `실패 ${bad}개` : '모두 통과');
   app.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); app.exit(1); });

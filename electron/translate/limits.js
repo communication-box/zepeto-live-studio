@@ -1,6 +1,7 @@
 // 요청 속도와 하루 한도 관리 (모델별)
 // 무료 등급은 분당 요청 수가 적다. 처음 몇 문장은 바로 보내고, 계속 말하면 간격을 두어 여러 문장을 묶어 보낸다.
 const PLANS = { free: { burst: 3, perMin: 7 }, paid: { burst: 60, perMin: 600 } }; // free: 어느 1분을 잡아도 최대 10번
+const GEMMA_FREE = { burst: 5, perMin: 22 }; // Gemma는 무료 분당 한도(30번)가 더 크다
 const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' });
 const quotaDay = (now = Date.now()) => DAY_FMT.format(now); // 하루 한도는 태평양 시간 자정에 초기화된다
 
@@ -8,26 +9,29 @@ class Limits {
   constructor(models, plan = 'free', saved = null, now = Date.now) {
     this.now = now;
     this.models = models;
-    this.state = new Map(models.map((m) => [m, { tokens: PLANS[plan].burst, at: now(), until: 0, dead: false }]));
-    this.plan = plan;
+    this.state = new Map(models.map((m) => [m, { tokens: 0, at: now(), until: 0, dead: false }]));
+    this.plan = null;
+    this.setPlan(plan);
     this.usage = saved && saved.day === quotaDay(now()) ? saved : { day: quotaDay(now()), count: 0, spent: [] };
   }
 
-  setPlan(plan) { if (plan !== this.plan) { this.plan = plan; for (const s of this.state.values()) { s.tokens = PLANS[plan].burst; s.at = this.now(); } } }
+  setPlan(plan) { if (plan !== this.plan) { this.plan = plan; for (const [m, s] of this.state) { s.tokens = this.rate(m).burst; s.at = this.now(); } } }
+
+  rate(model) { return this.plan === 'free' && model.startsWith('gemma') ? GEMMA_FREE : PLANS[this.plan]; }
 
   roll() {
     const day = quotaDay(this.now());
     if (this.usage.day !== day) this.usage = { day, count: 0, spent: [] };
   }
 
-  // 지금 쓸 수 있는 모델. 없으면 기다릴 시간(ms). 모두 하루 한도를 넘겼으면 Infinity
-  take(skip = []) {
+  // models: 쓸 순서. 지금 쓸 수 있는 모델. 없으면 기다릴 시간(ms). 모두 하루 한도를 넘겼으면 Infinity
+  take(models = this.models) {
     this.roll();
-    const p = PLANS[this.plan];
     let wait = Infinity;
-    for (const m of this.models) {
+    for (const m of models) {
+      const p = this.rate(m);
       const s = this.state.get(m);
-      if (s.dead || skip.includes(m) || this.usage.spent.includes(m)) continue;
+      if (s.dead || this.usage.spent.includes(m)) continue;
       const t = this.now();
       s.tokens = Math.min(p.burst, s.tokens + ((t - s.at) * p.perMin) / 60000);
       s.at = t;
