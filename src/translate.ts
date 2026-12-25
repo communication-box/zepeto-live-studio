@@ -21,6 +21,8 @@ export function useTranslate(): any {
 
 export async function patchTranslate(p: any) { set(await call('translate:patch', p)); }
 
+export async function unlockPack(code: string) { set(await call('translate:unlock', code)); }
+
 // 상단 표시: 듣는 중 true, 준비 중 null, 문제 false
 export const micOk = (t: any) => (t.sttError || t.micError || t.problemKind === 'daily' || t.problemKind === 'auth' ? false : t.running && t.stt === 'ready' && t.mic === 'on' ? true : null);
 

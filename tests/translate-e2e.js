@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { mockGemini, KEY } = require('./mock-gemini');
+const { mockGemini, COUPON, KEY } = require('./mock-gemini');
 
 const out = process.argv[process.argv.length - 1];
 fs.mkdirSync(out, { recursive: true });
@@ -40,7 +40,16 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   const call = (...a) => js(`window.zls.call(${a.map((x) => JSON.stringify(x)).join(',')})`);
   check('꺼져 있을 때 추가 창 없음', BrowserWindow.getAllWindows().length === 1);
   await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('실시간 번역')).click()`);
-  await wait(1200);
+  await wait(500);
+  check('잠겨 있으면 내용 대신 쿠폰 입력만 나옴', await js(`Boolean(document.querySelector('.lockpage')) && !document.querySelector('main').textContent.includes('Gemini')`));
+  check('잠겨 있으면 화면 밖에서도 막힘', (await js(`window.zls.call('translate:patch', { enabled: true }).then(() => 'open', (e) => e.message)`)).includes('잠겨'));
+  await shot(win, '0-잠금.png');
+  const enter = async (v) => { await js(`(() => { const i = document.querySelector('.lockpage input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(v)}); i.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => document.querySelector('.lockpage button').click(), 100); })()`); await wait(700); };
+  await enter('wrong-code');
+  check('틀린 쿠폰으로는 열리지 않음', await js(`Boolean(document.querySelector('.lockpage'))`));
+  await enter(COUPON);
+  check('쿠폰을 입력하면 열림', await js(`!document.querySelector('.lockpage') && !document.querySelector('nav .lock')`));
+  await wait(800);
   await shot(win, '1-키없음.png');
   await call('translate:setKey', KEY);
   const all = Object.fromEntries(['ja', 'zh-CN', 'en', 'zh-TW', 'id', 'es', 'th'].map((l) => [l, { on: true }]));

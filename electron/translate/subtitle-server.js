@@ -9,7 +9,8 @@ const FILES = { 'subtitle.js': 'text/javascript; charset=utf-8', 'subtitle.css':
 const pageOf = (s) => (String(s).toLowerCase() === 'all' ? 'all' : LANG_CODES.find((c) => c.toLowerCase() === String(s).toLowerCase()) || null);
 
 class SubtitleServer {
-  constructor(dir, getConfig) {
+  constructor(dir, getConfig, isOpen = () => true) {
+    this.isOpen = isOpen; // 확장팩이 잠겨 있으면 빈 자막 화면만 준다
     this.dir = dir;
     this.getConfig = getConfig;
     this.clients = new Set();
@@ -46,7 +47,7 @@ class SubtitleServer {
 
   configMsg(page) {
     const c = this.getConfig();
-    const langs = LANGS.filter((l) => (page === 'all' || page === l.code) && c.targets[l.code].on && c.targets[l.code].show)
+    const langs = LANGS.filter((l) => this.isOpen() && (page === 'all' || page === l.code) && c.targets[l.code].on && c.targets[l.code].show)
       .map((l) => ({ code: l.code, own: c.styles[l.code] || {} }));
     return { type: 'config', page, style: styleFor(c, page), langs };
   }

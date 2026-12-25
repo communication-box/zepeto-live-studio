@@ -13,16 +13,21 @@ import VipFxPage from './pages/VipFx';
 import LuckyDropPage from './pages/LuckyDrop';
 import AutoChatPage from './pages/AutoChat';
 import TranslatePage from './pages/Translate';
+import LockedPage from './pages/Locked';
 import CommentsPage from './pages/Comments';
 import { useTranslate, micOk } from './translate';
 
-// 메뉴는 하는 일별로 묶는다
-const MENU_GROUPS: [string, [string, string, string][]][] = [
-  ['방송', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['translate', '실시간 번역', '文'], ['comments', '외국어 댓글', '答'], ['stats', '방송 통계', '▤']]],
-  ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛'], ['lucky', '럭키드롭', '♣']]],
-  ['시청자 · VIP', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]],
-  ['꾸미기', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
-  ['프로그램', [['settings', '설정', '⚙']]],
+// 큰 카테고리 → 작은 묶음(이름이 있으면 표시) → 메뉴
+type Item = [string, string, string];
+const MENU: { name: string; pack?: boolean; groups: [string, Item[]][] }[] = [
+  { name: '방송', groups: [['', [['dashboard', '대시보드', '◉'], ['connect', '방송 연결', '⇄'], ['autochat', '자동 채팅', '✎'], ['stats', '방송 통계', '▤']]]] },
+  { name: '확장팩', pack: true, groups: [['', [['translate', '실시간 번역', '文'], ['comments', '외국어 댓글', '答']]]] },
+  { name: '시청자', groups: [['', [['vip', 'VIP 관리', '★'], ['vipfx', 'VIP 후원 효과', '✦'], ['manager', '매니저 관리', '⚑'], ['viewers', '시청자 통합 관리', '☺']]]] },
+  { name: '꾸미기', groups: [
+    ['방송 화면 모듈', [['chat', '실시간 채팅', '✉'], ['donation', '후원 관리', '❤'], ['gem', '젬 목표', '◆'], ['entry', '입장 알림', '➜'], ['boost', '부스트', '⚡'], ['ranking', '참여 순위', '♛'], ['lucky', '럭키드롭', '♣']]],
+    ['디자인', [['editor', '오버레이 편집기', '▣'], ['themes', '테마 관리', '◐']]],
+  ] },
+  { name: '설정', groups: [['', [['settings', '설정', '⚙']]]] },
 ];
 
 function StatusDot({ ok, label }: { ok: boolean | null; label: string }) {
@@ -60,7 +65,9 @@ export default function App() {
   const st = useStore((s) => s.status);
   const settings = useStore((s) => s.settings);
   const init = useStore((s) => s.init);
-  const tr = useTranslate();
+  const pack = useTranslate();
+  const locked = Boolean(pack?.locked); // 확장팩 쿠폰을 입력하기 전
+  const tr = locked ? null : pack;
   // 외국어 댓글 화면을 보지 않는 동안 새로 온 댓글 수
   const [seen, setSeen] = useState(0);
   const replies = tr?.comments.items || [];
@@ -71,7 +78,7 @@ export default function App() {
   const go = (p: string) => setPage(p);
 
   const body = {
-    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, translate: <TranslatePage />, comments: <CommentsPage go={go} />, lucky: <LuckyDropPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
+    dashboard: <Dashboard go={go} />, connect: <Connect />, chat: <ChatPage />, autochat: <AutoChatPage />, translate: locked ? <LockedPage /> : <TranslatePage />, comments: locked ? <LockedPage /> : <CommentsPage go={go} />, lucky: <LuckyDropPage />, donation: <DonationPage />, vipfx: <VipFxPage />, gem: <GemGoalPage />,
     entry: <EntryPage />, boost: <BoostPage />, ranking: <RankingPage />, vip: <Viewers fixedRole="vip" />, manager: <Viewers fixedRole="manager" />,
     viewers: <Viewers />, editor: <Editor />, themes: <Themes />, stats: <Stats />, settings: <Settings />,
   }[page];
@@ -81,13 +88,18 @@ export default function App() {
       <aside>
         <div className="brand"><img src="./icon.png" alt="" /><div><b>Ctrl+S</b><span>LIVE SUPPORTER</span></div></div>
         <nav>
-          {MENU_GROUPS.map(([group, items]) => (
-            <div key={group} className="navgroup">
-              <div className="navlabel">{group}</div>
-              {items.map(([id, label, ic]) => (
-                <button key={id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}><i>{ic}</i>{label}{id === 'comments' && page !== id && unread > 0 && <span className="unread">{unread}</span>}</button>
+          {MENU.map((c) => (
+            <section key={c.name} className="navcat">
+              {c.name !== '설정' && <h2>{c.name}{c.pack && locked && <span className="lock" role="img" aria-label="잠김">🔒</span>}</h2>}
+              {c.groups.map(([sub, items]) => (
+                <div key={sub} className="navgroup">
+                  {sub && <div className="navlabel">{sub}</div>}
+                  {items.map(([id, label, ic]) => (
+                    <button key={id} className={`${page === id ? 'active' : ''} ${c.pack && locked ? 'locked' : ''}`} onClick={() => setPage(id)}><i>{ic}</i>{label}{id === 'comments' && page !== id && unread > 0 && <span className="unread">{unread}</span>}</button>
+                  ))}
+                </div>
               ))}
-            </div>
+            </section>
           ))}
         </nav>
         <div className="ver">v{init.version}<span className="credit">made by. Ctrl+S crew</span></div>

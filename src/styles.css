@@ -283,3 +283,14 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--c-deep); font-wei
 .fc-reply { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: var(--c-soft); border-radius: 10px; } .fc-reply > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .fc-reply button { flex: none; }
 .fc-draft { display: flex; flex-direction: column; gap: 6px; } .fc-draft > input { width: 100%; } .fc-draft .over { color: var(--c-danger); font-weight: 700; }
 nav .unread { margin-left: auto; background: var(--c-deep); color: #fff; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; padding: 1px 7px; }
+
+/* ---------- 큰 메뉴 카테고리, 확장팩 잠금 ---------- */
+.navcat + .navcat { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.navcat > h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0 10px; font-size: 14px; font-weight: 800; color: var(--text); }
+.navcat > h2::before { display: none; }
+.navcat .navgroup { border: none; margin: 0; padding: 0; } .navcat .navgroup + .navgroup { margin-top: 8px; }
+.navcat .lock { margin-left: auto; font-size: 12px; }
+nav button.locked { opacity: .5; }
+.lockpage { max-width: 420px; margin: 12vh auto 0; padding: 32px; text-align: center; background: var(--c-card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.lockpage { word-break: keep-all; } .lockpage h2 { margin: 8px 0; } .lockicon { font-size: 40px; }
+.lockpage form { margin-top: 16px; }

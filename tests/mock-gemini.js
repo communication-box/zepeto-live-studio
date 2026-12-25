@@ -2,6 +2,8 @@
 const http = require('http');
 const { WebSocketServer } = require('ws');
 
+const COUPON = 'test-coupon';
+
 async function mockGemini(opts = {}) {
   const m = { calls: [], sessions: [], audio: 0, ends: 0, opts, detect: (t) => (/[ぁ-ん]/.test(t) ? 'ja' : /[ก-๛]/.test(t) ? 'th' : /bonjour/i.test(t) ? 'other' : 'en'), say: ['안녕하세요! 오늘 방송에 와주셔서 정말 감사합니다.'] };
   const server = http.createServer((req, res) => {
@@ -53,8 +55,8 @@ async function mockGemini(opts = {}) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  m.engineOptions = { stt: { urlBase: `ws://127.0.0.1:${port}/live`, backoffMs: 30 }, translator: { urlBase: `http://127.0.0.1:${port}/v1beta`, timeoutMs: 1500 }, pipeline: { retryMs: 20 }, comments: { retryMs: 20 } };
+  m.engineOptions = { couponHash: require('crypto').createHash('sha256').update(COUPON).digest('hex'), stt: { urlBase: `ws://127.0.0.1:${port}/live`, backoffMs: 30 }, translator: { urlBase: `http://127.0.0.1:${port}/v1beta`, timeoutMs: 1500 }, pipeline: { retryMs: 20 }, comments: { retryMs: 20 } };
   m.close = () => { for (const s of m.sessions) s.ws.terminate(); wss.close(); server.closeAllConnections?.(); server.close(); };
   return m;
 }
-module.exports = { mockGemini, KEY: 'test-key-1234567890abcdef' };
+module.exports = { mockGemini, COUPON, KEY: 'test-key-1234567890abcdef' };
