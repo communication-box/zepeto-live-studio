@@ -17,7 +17,12 @@ app.on('browser-window-created', (_e, win) => {
   win.webContents.once('did-finish-load', async () => {
     await wait(1500);
     const js = (s) => win.webContents.executeJavaScript(s);
-    const click = (label) => js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes(${JSON.stringify(label)})).click()`);
+    // 메뉴는 카테고리를 펼쳐야 보이므로, 나올 때까지 카테고리를 차례로 펼친다
+    const click = (label) => js(`(async () => {
+      const find = () => [...document.querySelectorAll('.navsub button, nav .cat:not([aria-expanded])')].find(b => b.textContent.includes(${JSON.stringify(label)}));
+      for (const c of document.querySelectorAll('nav .cat[aria-expanded]')) { if (find()) break; if (c.getAttribute('aria-expanded') === 'false') c.click(); await new Promise(r => setTimeout(r, 100)); }
+      find().click();
+    })()`);
     // 테스트 이벤트 몇 개 발생
     for (const k of ['chat', 'vipChat', 'managerChat', 'bothChat', 'vipJoin', 'donation']) await js(`window.zls.call('test:run', '${k}')`);
     await js(`window.zls.call('viewers:add', '별빛토끼').then(v => window.zls.call('viewers:setRole', [v.key], 'vip', true))`);

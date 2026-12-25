@@ -67,7 +67,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <TestPanel />
       </div>
       <div className="col">
-        {tr?.config?.comments.on && <Card title="외국어 댓글" right={<button onClick={() => go('comments')}>모두 보기</button>}><CommentList t={tr} limit={3} /></Card>}
+        {tr?.config.comments.on && <Card title="외국어 댓글" right={<button onClick={() => go('comments')}>모두 보기</button>}><CommentList t={tr} limit={3} /></Card>}
         <Card title="통합 오버레이 미리보기"><Preview path="all" height={480} /></Card>
         <Card title="실시간 이벤트 로그">
           <div className="log">

@@ -14,14 +14,14 @@ const { Gate } = require('../electron/translate/gate');
 const { normalize, LANG_CODES } = require('../electron/translate/config');
 const { GEMMA, FLASH } = require('../electron/translate/translator-gemini');
 const { candidates } = require('../electron/translate/comments');
-const { mockGemini, COUPON, KEY } = require('./mock-gemini');
+const { mockGemini, KEY } = require('./mock-gemini');
 
 const OVERLAY = path.join(__dirname, '..', 'overlay');
 const safeStorage = { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from(s).map((b) => b ^ 90), decryptString: (b) => Buffer.from(b).map((x) => x ^ 90).toString() };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return; await wait(10); } assert.fail('시간 초과: ' + fn); }
 
-async function setup(opts, { unlock = true, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zls-tr-')), key = true, langs = ['ja', 'en'] } = {}) {
+async function setup(opts, { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zls-tr-')), key = true, langs = ['ja', 'en'] } = {}) {
   const mock = await mockGemini(opts);
   const sent = [];
   const db = new Database(dir);
@@ -29,9 +29,8 @@ async function setup(opts, { unlock = true, dir = fs.mkdtempSync(path.join(os.tm
   const mic = { calls: [], start(o) { this.calls.push(['start', o]); }, stop() { this.calls.push(['stop']); }, configure(o) { this.calls.push(['configure', o]); } };
   const make = () => new TranslateService({ db, secret: new SecretStore(dir, safeStorage), mic, overlayDir: OVERLAY, filesDir: path.join(dir, 'subtitles'), engineOptions: mock.engineOptions, sendChat: async (text, nick) => { sent.push([nick, text]); return mock.sendResult || { ok: true }; } });
   const tr = make();
-  if (unlock) tr.unlock(COUPON);
-  if (unlock && key) await tr.setKey(KEY);
-  if (unlock) tr.patch({ targets: Object.fromEntries(LANG_CODES.map((l) => [l, { on: langs.includes(l) }])) });
+  if (key) await tr.setKey(KEY);
+  tr.patch({ targets: Object.fromEntries(LANG_CODES.map((l) => [l, { on: langs.includes(l) }])) });
   const speak = () => { const b = Buffer.alloc(3200, 1); for (let i = 0; i < 4; i++) tr.onMicAudio(b); tr.onMicPause(); };
   const close = () => { tr.shutdown(); mock.close(); db.db && db.close(); };
   return { sent, mock, db, mic, tr, dir, speak, make, close };
@@ -423,25 +422,5 @@ test('한글 발음: 일본어와 영어에만 붙이고, 끄면 요청하지 �
   await until(() => x.tr.comments.items.length === 4);
   assert.strictEqual(x.tr.comments.items[3].sound, '');
   assert.doesNotMatch(x.mock.calls.at(-1).system, /Hangul/);
-  x.close();
-});
-
-test('확장팩: 쿠폰을 입력하기 전에는 아무 기능도 쓸 수 없고, 한 번 열면 다시 실행해도 열려 있다', async () => {
-  const x = await setup({}, { unlock: false });
-  x.tr.secret.set(KEY);
-  x.tr.config = normalize({ enabled: true, comments: { on: true } });
-  x.tr.init();
-  x.tr.onComment({ nickname: 'a', text: 'hello there' });
-  assert.deepStrictEqual(x.tr.state(), { locked: true }, '설정과 내용을 화면에 넘기지 않는다');
-  for (const f of [() => x.tr.patch({ enabled: true }), () => x.tr.testText('안녕하세요'), () => x.tr.testComment('hello'), () => x.tr.need()]) assert.throws(f, /잠겨/);
-  await assert.rejects(x.tr.setKey(KEY), /잠겨/);
-  assert.deepStrictEqual(x.tr.subs.configMsg('all').langs, []);
-  assert.throws(() => x.tr.unlock('wrong'), /올바르지 않/);
-  assert.throws(() => x.tr.unlock('  '), /입력하세요/);
-  await wait(50);
-  assert.deepStrictEqual([x.mic.calls.length, x.mock.sessions.length, x.mock.calls.length], [0, 0, 0]);
-  x.tr.unlock(` ${COUPON.toUpperCase()} `);
-  assert.strictEqual(x.tr.state().running, true);
-  assert.strictEqual(x.make().unlocked, true);
   x.close();
 });

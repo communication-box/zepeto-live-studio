@@ -25,16 +25,14 @@ function setupTranslate({ db, userData, overlayDir, safeStorage, send, sendChat,
         service.onComment({ nickname: e.payload.nickname, text: e.payload.message });
       });
     },
-    registerIpc(handle) {
-      handle('translate:state', () => service.state());
-      handle('translate:unlock', (code) => service.unlock(code));
-      const h = (name, fn) => handle(name, (...a) => { service.need(); return fn(...a); }); // 아래는 확장팩을 연 뒤에만
+    registerIpc(h) {
       h('comments:test', (t) => service.testComment(t));
       h('comments:retry', (id) => service.comments.retry(id));
       h('comments:dismiss', (id) => service.comments.dismiss(id));
       h('comments:clear', () => service.comments.clear());
       h('comments:translate', (id, t) => service.comments.translateReply(id, t));
       h('comments:send', (id, t) => service.comments.send(id, t));
+      h('translate:state', () => service.state());
       h('translate:patch', (p) => service.patch(p));
       h('translate:setKey', (k) => service.setKey(k));
       h('translate:clearKey', () => service.clearKey());

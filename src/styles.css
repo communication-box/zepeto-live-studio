@@ -284,13 +284,13 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--c-deep); font-wei
 .fc-draft { display: flex; flex-direction: column; gap: 6px; } .fc-draft > input { width: 100%; } .fc-draft .over { color: var(--c-danger); font-weight: 700; }
 nav .unread { margin-left: auto; background: var(--c-deep); color: #fff; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; padding: 1px 7px; }
 
-/* ---------- 큰 메뉴 카테고리, 확장팩 잠금 ---------- */
-.navcat + .navcat { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-.navcat > h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0 10px; font-size: 14px; font-weight: 800; color: var(--text); }
-.navcat > h2::before { display: none; }
-.navcat .navgroup { border: none; margin: 0; padding: 0; } .navcat .navgroup + .navgroup { margin-top: 8px; }
-.navcat .lock { margin-left: auto; font-size: 12px; }
-nav button.locked { opacity: .5; }
-.lockpage { max-width: 420px; margin: 12vh auto 0; padding: 32px; text-align: center; background: var(--c-card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
-.lockpage { word-break: keep-all; } .lockpage h2 { margin: 8px 0; } .lockicon { font-size: 40px; }
-.lockpage form { margin-top: 16px; }
+/* ---------- 큰 메뉴 카테고리 (눌러서 펼치기) ---------- */
+.navcat { margin-bottom: 4px; }
+nav button.cat { min-height: 44px; font-size: 15px; font-weight: 700; color: var(--text); }
+nav button.cat i { width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
+nav button.cat.here { color: var(--c-deep); } nav button.cat.here i { background: var(--c-deep); color: #fff; }
+nav button.cat[aria-expanded=true] { background: var(--c-soft); }
+.cat .arrow { margin-left: auto; font-size: 18px; line-height: 1; color: var(--muted); transition: transform .15s; } .cat .unread + .arrow { margin-left: 6px; }
+.cat[aria-expanded=true] .arrow { transform: rotate(90deg); }
+.navsub { margin: 2px 0 6px 14px; padding-left: 8px; border-left: 2px solid var(--c-border); } .navsub + .navsub { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cat .arrow { transition: none; } }

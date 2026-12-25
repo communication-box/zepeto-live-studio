@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { mockGemini, COUPON, KEY } = require('./mock-gemini');
+const { mockGemini, KEY } = require('./mock-gemini');
 
 const out = process.argv[process.argv.length - 1];
 fs.mkdirSync(out, { recursive: true });
@@ -37,20 +37,23 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   await new Promise((r) => win.webContents.once('did-finish-load', r));
   await wait(1500);
   const js = (s) => win.webContents.executeJavaScript(s);
+  // 카테고리를 펼친 뒤 메뉴를 누른다
+  const menu = async (cat, item) => {
+    await js(`(() => { const b = [...document.querySelectorAll('nav .cat')].find(b => b.textContent.includes('${cat}')); if (b.getAttribute('aria-expanded') === 'false') b.click(); })()`);
+    await wait(150);
+    await js(`[...document.querySelectorAll('.navsub button')].find(b => b.textContent.includes('${item}')).click()`);
+  };
   const call = (...a) => js(`window.zls.call(${a.map((x) => JSON.stringify(x)).join(',')})`);
   check('꺼져 있을 때 추가 창 없음', BrowserWindow.getAllWindows().length === 1);
-  await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('실시간 번역')).click()`);
-  await wait(500);
-  check('잠겨 있으면 내용 대신 쿠폰 입력만 나옴', await js(`Boolean(document.querySelector('.lockpage')) && !document.querySelector('main').textContent.includes('Gemini')`));
-  check('잠겨 있으면 화면 밖에서도 막힘', (await js(`window.zls.call('translate:patch', { enabled: true }).then(() => 'open', (e) => e.message)`)).includes('잠겨'));
-  await shot(win, '0-잠금.png');
-  const enter = async (v) => { await js(`(() => { const i = document.querySelector('.lockpage input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(v)}); i.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => document.querySelector('.lockpage button').click(), 100); })()`); await wait(700); };
-  await enter('wrong-code');
-  check('틀린 쿠폰으로는 열리지 않음', await js(`Boolean(document.querySelector('.lockpage'))`));
-  await enter(COUPON);
-  check('쿠폰을 입력하면 열림', await js(`!document.querySelector('.lockpage') && !document.querySelector('nav .lock')`));
-  await wait(800);
+  await menu('확장팩', '실시간 번역');
+  await wait(1200);
   await shot(win, '1-키없음.png');
+  const shown = () => js(`[...document.querySelectorAll('nav button')].map(b => b.textContent.replace(/[^가-힣A-Z ]/g, '').trim()).join('|')`);
+  check('누른 카테고리의 메뉴만 보임', (await shown()).endsWith('확장팩|실시간 번역|외국어 댓글|시청자|꾸미기|설정') && !(await shown()).includes('대시보드'), await shown());
+  await js(`[...document.querySelectorAll('nav .cat')].find(b => b.textContent.includes('꾸미기')).click()`);
+  await wait(200);
+  check('다른 카테고리를 누르면 바뀌고 화면은 그대로', (await shown()).includes('오버레이 편집기') && !(await shown()).includes('외국어 댓글') && await js(`document.querySelector('.page-head h2').textContent`) === '실시간 번역');
+  await shot(win, '8-메뉴.png');
   await call('translate:setKey', KEY);
   const all = Object.fromEntries(['ja', 'zh-CN', 'en', 'zh-TW', 'id', 'es', 'th'].map((l) => [l, { on: true }]));
   const devs = await js(`[...document.querySelectorAll('select')].flatMap(s => [...s.options].map(o => o.textContent)).filter(t => /fake/i.test(t))`);
@@ -98,7 +101,7 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   mock.opts.answer = (kind, input) => (kind === 'comments' ? input.items.map((i) => { const r = real[i.text]; return { n: i.n, lang: r ? r[0] : 'other', meaning: r ? r[1] : '', sound: r ? r[3] : '', replies: r ? r[2].map(([text, meaning, sound]) => ({ text, meaning, sound })) : [] }; }) : kind === 'reply' ? { text: '日本から来てくれたんですか？すごく嬉しいです！', meaning: '일본에서 와 준 거예요? 정말 기뻐요!', sound: '니혼카라 키테쿠레탄데스카? 스고쿠 우레시-데스!' } : null);
   await call('translate:patch', { comments: { on: true } });
   await wait(300);
-  await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('대시보드')).click()`);
+  await menu('방송', '대시보드');
   chat('Amy', Object.keys(real)[0]); chat('민수', '안녕하세요!'); chat('Luc', 'Bonjour tout le monde'); chat('ゆき', Object.keys(real)[1]);
   chat('스트리머', 'Thank you all!', { isStreamer: true });
   let cs;
@@ -107,7 +110,7 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   check('켠 언어의 댓글만 목록에 나옴', cs.items.map((i) => i.lang).join() === 'en,ja', JSON.stringify(cs.items.map((i) => i.text)));
   check('메뉴에 새 댓글 수 표시', await js(`document.querySelector('nav .unread')?.textContent`) === '2');
   await shot(win, '6-대시보드.png');
-  await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('외국어 댓글')).click()`);
+  await menu('확장팩', '외국어 댓글');
   await wait(400);
   const list = () => zw.webContents.executeJavaScript(`[...document.querySelectorAll('#list li')].map((l) => l.textContent)`);
   check('누르기 전에는 보내지 않음', (await list()).length === 0);
