@@ -575,7 +575,7 @@ app.whenReady().then(async () => {
   rules = new RulesManager(USER(), app.getVersion());
   // 번역 모듈에 문제가 있어도 프로그램은 그대로 시작한다
   try {
-    translate = setupTranslate({ db, userData: USER(), overlayDir: path.join(__dirname, '..', 'overlay'), safeStorage, send, sendChat: sendReply });
+    translate = setupTranslate({ db, userData: USER(), overlayDir: path.join(__dirname, '..', 'overlay'), safeStorage, send, sendChat: sendReply, focus: () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.flashFrame(true); win.once('focus', () => win.flashFrame(false)); } } });
     translate.watchChat(studio);
   } catch (e) { console.error('번역 모듈을 시작하지 못했습니다', e); }
   server = new LocalServer(studio, {

@@ -9,6 +9,7 @@ const { Pipeline } = require('./pipeline');
 const { SubtitleServer } = require('./subtitle-server');
 const { SubtitleFiles } = require('./files');
 const { Comments } = require('./comments');
+const { KeyFlow } = require('./keyflow');
 
 const STT_ENGINES = { gemini: GeminiStt };
 const TRANSLATORS = { gemini: GeminiTranslator };
@@ -18,7 +19,7 @@ const USAGE_KEY = '__translateUsage';
 
 class TranslateService extends EventEmitter {
   // mic: { start(opts), stop(), configure(opts), devices() } — 이벤트는 onMic*로 들어온다
-  constructor({ db, secret, mic, overlayDir, filesDir, engineOptions = {}, sendChat = async () => ({ ok: false, reason: '제페토 창이 열려 있지 않습니다' }) }) {
+  constructor({ db, secret, mic, overlayDir, filesDir, engineOptions = {}, sendChat = async () => ({ ok: false, reason: '제페토 창이 열려 있지 않습니다' }), keyTools = {} }) {
     super();
     Object.assign(this, { db, secret, mic, engineOptions, filesDir });
     this.config = normalize(this.read(KEY));
@@ -27,6 +28,7 @@ class TranslateService extends EventEmitter {
     this.running = false;
     this.st = { stt: 'off', sttError: '', mic: 'off', micError: '', speaking: false, interim: '', busy: 0, problem: '', problemKind: '', fileError: '' };
     this.subs = new SubtitleServer(overlayDir, () => this.config);
+    this.keyFlow = new KeyFlow({ ...keyTools, ...engineOptions.keyFlow, onChange: () => this.push() });
     this.comments = new Comments({
       sender: sendChat, engine: () => this.ensureEngine(), ...engineOptions.comments,
       options: () => ({ on: this.config.comments.on && Boolean(this.secret.get()), langs: this.commentLangs(), suggest: this.config.comments.suggest, sound: this.config.comments.sound && this.config.inputLang === 'ko', home: HOME[this.config.inputLang], glossary: this.config.glossary, speaker: this.config.speaker, models: this.ensureEngine().translator.order('comments', this.config) }),
@@ -43,7 +45,7 @@ class TranslateService extends EventEmitter {
     const c = this.config;
     return {
       config: c, langs: LANGS.map(({ code, name, native }) => ({ code, name, native })), inputLangs: INPUT_LANGS.map(({ code, name }) => ({ code, name })), styleDefaults: STYLE,
-      hasKey: Boolean(this.secret.get()), keyPersisted: this.secret.persisted, running: this.running, activeLangs: this.activeLangs(),
+      hasKey: Boolean(this.secret.get()), keyPersisted: this.secret.persisted, keyFlow: this.keyFlow.state(), running: this.running, activeLangs: this.activeLangs(),
       comments: { items: this.comments.items.slice(-40), waiting: this.comments.jobs.length + this.comments.active, problem: this.comments.problem, langs: this.commentLangs() },
       ...this.st, filesDir: this.filesDir, usage: this.limits ? { count: this.limits.usage.count, resetAt: this.limits.resetAt() } : null,
       items: (this.pipe?.items || this.lastItems || []).slice(-6).map(({ id, text, at, langs }) => ({ id, text, at, langs })),
@@ -106,6 +108,15 @@ class TranslateService extends EventEmitter {
     if (this.config.enabled) this.start();
     this.push();
     return this.state();
+  }
+
+  // 간단 등록: 복사한 키를 확인하고, 시작한 기능을 바로 켠다
+  async acceptKey() {
+    const { key, use } = this.keyFlow;
+    if (!key) throw new Error('복사한 키를 아직 찾지 못했습니다');
+    await this.setKey(key);
+    this.keyFlow.finish();
+    return this.patch(use === 'comments' ? { comments: { on: true } } : { enabled: true });
   }
 
   clearKey() {
@@ -242,7 +253,7 @@ class TranslateService extends EventEmitter {
   onMicAudio(buf) { if (!this.running || !buf.length) return; if (!this.st.speaking) { this.st.speaking = true; this.push(); } this.stt?.push(buf); }
   onMicPause() { if (!this.running) return; this.st.speaking = false; this.stt?.endUtterance(); this.push(); }
 
-  shutdown() { this.stopCapture(); this.comments.stop(); this.pipe?.stop(); this.files.clear(true); this.subs.stop(); clearTimeout(this.pushTimer); }
+  shutdown() { this.keyFlow.stop(); this.stopCapture(); this.comments.stop(); this.pipe?.stop(); this.files.clear(true); this.subs.stop(); clearTimeout(this.pushTimer); }
 }
 
 module.exports = { TranslateService, STT_ENGINES, TRANSLATORS };

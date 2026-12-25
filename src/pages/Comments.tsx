@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useStore, call, safe } from '../api';
+import { useStore, call, safe, toast } from '../api';
 import { useTranslate, patchTranslate } from '../translate';
 import { Card, Row, Toggle } from '../ui';
+import { StartCard } from './Translate';
 
 const MAX = 100;
 
@@ -86,9 +87,9 @@ export default function CommentsPage({ go }: { go: (p: string) => void }) {
     <div className="col">
       <div className="page-head">
         <div><h2>외국어 댓글</h2><p className="muted">켜 둔 번역 언어로 올라온 댓글을 해석하고, 그 언어로 답변할 수 있게 돕습니다. 보내기를 눌러야만 채팅에 올라갑니다.</p></div>
-        <div className="head-right"><span className="muted">댓글 해석 사용</span><Toggle value={c.on} onChange={(v) => set({ on: v })} /></div>
+        <div className="head-right"><span className="muted">댓글 해석 사용</span><Toggle value={c.on} onChange={(v) => (v && !t.hasKey ? toast('먼저 아래의 [무료로 시작하기]를 눌러 주세요') : set({ on: v }))} /></div>
       </div>
-      {!t.hasKey && <div className="warnbox">먼저 Gemini API 키를 등록하세요. <button onClick={() => go('translate')}>실시간 번역으로 이동</button></div>}
+      {!t.hasKey && <StartCard t={t} use="comments" />}
       {t.hasKey && !names.length && <div className="warnbox">켜 둔 번역 언어가 없어 해석할 댓글이 없습니다. <button onClick={() => go('translate')}>언어 고르기</button></div>}
       <div className="grid2 fc-grid">
         <Card title="댓글" right={t.comments.items.length > 0 && <button className="ghost" onClick={() => safe(call('comments:clear'))}>모두 지우기</button>}><CommentList t={t} /></Card>

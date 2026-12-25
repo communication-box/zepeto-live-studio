@@ -1,7 +1,7 @@
 {
   "name": "zepeto-live-studio",
   "productName": "Ctrl+S Live Supporter",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "Ctrl+S Live Supporter - 제페토 라이브 방송 지원 프로그램",
   "author": "Ctrl+S Live Supporter",
   "main": "electron/main.js",

@@ -9,7 +9,7 @@ async function mockGemini(opts = {}) {
     req.on('data', (d) => { body += d; });
     req.on('end', async () => {
       const send = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-      if (req.headers['x-goog-api-key'] !== 'test-key-1234567890abcdef') return send(400, { error: { status: 'INVALID_ARGUMENT', message: 'API key not valid.', details: [{ reason: 'API_KEY_INVALID' }] } });
+      if (!m.opts.anyKey && req.headers['x-goog-api-key'] !== 'test-key-1234567890abcdef') return send(400, { error: { status: 'INVALID_ARGUMENT', message: 'API key not valid.', details: [{ reason: 'API_KEY_INVALID' }] } });
       const model = req.url.match(/models\/([\w.-]+)/)[1];
       if (req.method === 'GET') return send(200, { name: model });
       const b = JSON.parse(body);
@@ -39,7 +39,7 @@ async function mockGemini(opts = {}) {
       const d = JSON.parse(buf.toString());
       if (d.setup) {
         s.setup = d.setup;
-        if (req.headers['x-goog-api-key'] !== 'test-key-1234567890abcdef') return ws.close(1008, 'API key not valid. Please pass a valid API key.');
+        if (!m.opts.anyKey && req.headers['x-goog-api-key'] !== 'test-key-1234567890abcdef') return ws.close(1008, 'API key not valid. Please pass a valid API key.');
         const no = m.opts.onSetup && m.opts.onSetup(d.setup, m.sessions.length);
         if (no) return ws.close(no[0], no[1]);
         return ws.send(JSON.stringify({ setupComplete: {} }));

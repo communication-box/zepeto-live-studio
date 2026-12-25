@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { mockGemini, KEY } = require('./mock-gemini');
+const { mockGemini } = require('./mock-gemini');
 
 const out = process.argv[process.argv.length - 1];
 fs.mkdirSync(out, { recursive: true });
@@ -54,7 +54,27 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   await wait(200);
   check('다른 카테고리를 누르면 바뀌고 화면은 그대로', (await shown()).includes('오버레이 편집기') && !(await shown()).includes('외국어 댓글') && await js(`document.querySelector('.page-head h2').textContent`) === '실시간 번역');
   await shot(win, '8-메뉴.png');
-  await call('translate:setKey', KEY);
+  // 간단 등록: 버튼 → 복사 → 등록 (브라우저는 열지 않고 기록만)
+  const { shell, clipboard } = require('electron');
+  let opened = '';
+  shell.openExternal = async (u) => { opened = u; };
+  const press = (t) => js(`[...document.querySelectorAll('.start-key button')].find(b => b.textContent === '${t}').click()`);
+  await press('무료로 시작하기');
+  await wait(500);
+  check('키 만들기 페이지를 엶', opened === 'https://aistudio.google.com/apikey');
+  await shot(win, '1-키기다림.png');
+  clipboard.writeText(`AIza${'k'.repeat(35)}`);
+  await wait(1500);
+  check('복사한 키를 알아채고 물어봄', await js(`document.querySelector('.start-key').textContent.includes('이 키를 등록할까요?')`));
+  await shot(win, '1-키찾음.png');
+  mock.opts.anyKey = true;
+  await press('등록');
+  await wait(900);
+  check('등록하면 번역이 바로 켜짐', (await call('translate:state')).running && !(await js(`Boolean(document.querySelector('.start-key'))`)));
+  check('클립보드에 남은 키를 지움', clipboard.readText() === '');
+  await call('translate:patch', { enabled: false });
+  await wait(300);
+  mock.audio = mock.ends = 0;
   const all = Object.fromEntries(['ja', 'zh-CN', 'en', 'zh-TW', 'id', 'es', 'th'].map((l) => [l, { on: true }]));
   const devs = await js(`[...document.querySelectorAll('select')].flatMap(s => [...s.options].map(o => o.textContent)).filter(t => /fake/i.test(t))`);
   check('마이크 목록이 화면에 나옴', devs.length > 0, devs.join(' / '));

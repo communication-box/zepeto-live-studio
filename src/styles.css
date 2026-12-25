@@ -294,3 +294,4 @@ nav button.cat[aria-expanded=true] { background: var(--c-soft); }
 .cat[aria-expanded=true] .arrow { transform: rotate(90deg); }
 .navsub { margin: 2px 0 6px 14px; padding-left: 8px; border-left: 2px solid var(--c-border); } .navsub + .navsub { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .cat .arrow { transition: none; } }
+.start-key { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; } .start-key p, .start-key ol { margin: 0; }

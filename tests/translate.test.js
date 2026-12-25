@@ -424,3 +424,33 @@ test('한글 발음: 일본어와 영어에만 붙이고, 끄면 요청하지 �
   assert.doesNotMatch(x.mock.calls.at(-1).system, /Hangul/);
   x.close();
 });
+
+test('키 간단 등록: 진행 중일 때만 클립보드를 보고, 키 모양만 알아채며, 확인을 눌러야 등록한다', async () => {
+  const x = await setup({}, { key: false });
+  let clip = '비밀 메모', reads = 0, opened = 0, front = 0;
+  const f = x.tr.keyFlow;
+  Object.assign(f, { read: () => { reads++; return clip; }, clear: () => { clip = ''; }, open: () => opened++, onFound: () => front++, everyMs: 10 });
+  await wait(40);
+  assert.strictEqual(reads, 0);
+  f.start('subtitle');
+  await wait(40);
+  assert.deepStrictEqual([f.state(), opened], [{ status: 'waiting', use: 'subtitle', masked: '' }, 1]);
+  assert.ok(!JSON.stringify(x.tr.state()).includes('비밀'));
+  const wrong = `AIza${'x'.repeat(35)}`;
+  clip = ` ${wrong}\n`;
+  await until(() => f.status === 'found');
+  assert.strictEqual(front, 1);
+  assert.strictEqual(x.tr.state().hasKey, false, '누르기 전에는 등록하지 않는다');
+  assert.ok(!JSON.stringify(x.tr.state()).includes(wrong), '화면에는 키 일부만');
+  const seen = reads;
+  await wait(40);
+  assert.strictEqual(reads, seen, '찾은 뒤에는 더 읽지 않는다');
+  await assert.rejects(x.tr.acceptKey(), /올바르지 않/);
+  assert.strictEqual(f.status, 'found');
+  f.key = KEY; clip = KEY; // 모의 서버가 받아들이는 키
+  await x.tr.acceptKey();
+  assert.deepStrictEqual([x.tr.state().hasKey, x.tr.state().running, clip, f.status], [true, true, '', 'off']);
+  f.limitMs = 0; f.start('comments');
+  await until(() => f.status === 'timeout');
+  x.close();
+});

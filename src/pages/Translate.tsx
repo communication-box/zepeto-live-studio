@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useStore, call, safe } from '../api';
+import { useStore, call, safe, toast } from '../api';
 import { useTranslate, patchTranslate, useMic } from '../translate';
 import { Card, Row, Toggle, Num, Select, Color, FontSelect } from '../ui';
 
@@ -9,19 +9,54 @@ const MIC: Record<string, string> = { off: '꺼짐', starting: '준비 중…', 
 const LINE: Record<string, string> = { waiting: '기다리는 중', working: '번역 중…', failed: '실패', skipped: '건너뜀' };
 const WEIGHTS: [string, string][] = [['400', '보통'], ['600', '약간 굵게'], ['700', '굵게'], ['900', '아주 굵게']];
 
+// 키가 없을 때: 구글에서 키를 복사해 오면 프로그램이 알아채고 등록한다
+export function StartCard({ t, use }: { t: any; use: 'subtitle' | 'comments' }) {
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const f = t.keyFlow;
+  const start = () => safe(call('translate:keyStart', use));
+  const run = async (p: () => Promise<any>, ok: string) => { setBusy(true); await safe(p(), ok); setBusy(false); };
+  const on = use === 'comments' ? '댓글 해석을' : '번역을';
+  return (
+    <Card title="무료로 시작하기">
+      {f.status === 'found' ? (
+        <div className="start-key">
+          <p><b>복사한 키를 찾았습니다.</b> 이 키를 등록할까요? <code>{f.masked}</code></p>
+          <p className="muted small">등록하면 {on} 바로 켭니다.{use === 'subtitle' && ' 마이크도 함께 켜집니다.'} 키는 이 PC에 암호화해 저장합니다.</p>
+          <div className="inline"><button className="primary" disabled={busy} onClick={() => run(() => call('translate:keyAccept'), '등록했습니다. 이제 바로 쓸 수 있습니다')}>{busy ? '확인 중…' : '등록'}</button><button disabled={busy} onClick={start}>다른 키로 하기</button></div>
+        </div>
+      ) : f.status === 'waiting' ? (
+        <div className="start-key">
+          <p><b>열린 구글 페이지에서 키를 복사해 주세요.</b></p>
+          <ol className="howto"><li>구글 계정으로 로그인합니다.</li><li><b>API 키 만들기</b>를 누릅니다. 이미 키가 있으면 그 키를 써도 됩니다.</li><li>키 옆의 <b>복사</b>를 누릅니다.</li></ol>
+          <p className="muted small">복사하면 이 화면으로 돌아와 등록할지 묻습니다. 키는 비밀번호와 같으니 방송 화면에 보이지 않게 하세요.</p>
+          <div className="inline"><button onClick={start}>페이지 다시 열기</button><button className="ghost" onClick={() => safe(call('translate:keyCancel'))}>취소</button></div>
+        </div>
+      ) : (
+        <div className="start-key">
+          <p>처음 한 번만 구글에서 무료 키를 복사해 오면 됩니다. 카드 등록은 필요 없습니다.</p>
+          {f.status === 'timeout' && <div className="warnbox small">10분 동안 복사한 키를 찾지 못했습니다. 다시 시작하거나 아래에 직접 붙여넣으세요.</div>}
+          <div><button className="primary big" onClick={start}>무료로 시작하기</button></div>
+        </div>
+      )}
+      <details>
+        <summary>키 직접 붙여넣기</summary>
+        <div className="inline grow">
+          <input type="password" autoComplete="off" aria-label="API 키" placeholder="API 키 붙여넣기" value={key} onChange={(e) => setKey(e.target.value)} />
+          <button disabled={!key.trim() || busy} onClick={() => run(() => call('translate:setKey', key), '키를 등록했습니다')}>등록</button>
+        </div>
+      </details>
+      <p className="muted small">시작하는 동안에만 복사한 내용이 키인지 확인하고, 다른 내용은 저장하지 않습니다. 무료로 쓰면 말한 내용과 해석할 댓글이 Google의 제품 개선에 쓰일 수 있습니다.</p>
+    </Card>
+  );
+}
+
 function KeyCard({ t }: { t: any }) {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async () => { setBusy(true); if (await safe(call('translate:setKey', key), '키를 확인하고 저장했습니다')) setKey(''); setBusy(false); };
   return (
-    <Card title="1. Gemini 연결 (무료)">
-      {!t.hasKey && (
-        <ol className="howto small">
-          <li><a onClick={() => call('open:url', 'https://aistudio.google.com/apikey')}>Google AI Studio</a>에 구글 계정으로 로그인합니다.</li>
-          <li><b>API 키 만들기</b>를 누르고 키를 복사합니다. 카드 등록은 하지 않아도 됩니다.</li>
-          <li>아래에 붙여넣고 <b>저장</b>을 누릅니다.</li>
-        </ol>
-      )}
+    <Card title="Gemini 연결">
       <Row label="API 키"><b>{t.hasKey ? (t.keyPersisted ? '등록됨' : '등록됨 (이번 실행에서만)') : '없음'}</b></Row>
       <div className="inline grow">
         <input type="password" autoComplete="off" placeholder={t.hasKey ? '다른 키로 바꾸려면 붙여넣으세요' : 'API 키 붙여넣기'} value={key} onChange={(e) => setKey(e.target.value)} />
@@ -46,7 +81,7 @@ function MicCard({ t }: { t: any }) {
   const pct = (db: number) => Math.max(0, Math.min(100, ((db + 70) / 70) * 100));
   const on = t.mic === 'on' && level;
   return (
-    <Card title="2. 마이크와 말하는 언어">
+    <Card title="마이크와 말하는 언어">
       <Row label="마이크"><Select value={c.mic.id ? known?.id || c.mic.id : ''} onChange={(id) => set({ mic: { id, label: devices.find((d) => d.id === id)?.label || '' } })} options={opts} /></Row>
       <Row label="감도" hint="높을수록 작은 소리도 인식"><Num value={c.sensitivity} min={0} max={100} onChange={(v) => set({ sensitivity: v })} /></Row>
       <Row label="입력 크기" hint="선을 넘어야 말로 인식"><span className="meter"><i className={on && level.open ? 'open' : ''} style={{ width: `${on ? pct(level.db) : 0}%` }} /><b style={{ left: `${pct(-20 - c.sensitivity * 0.4)}%` }} /></span></Row>
@@ -102,7 +137,7 @@ function LangCard({ t }: { t: any }) {
   const copy = (p: string) => safe(call('clipboard', url(p)), 'URL을 복사했습니다');
   const c = t.config;
   return (
-    <Card title="3. 번역할 언어와 OBS 주소">
+    <Card title="번역할 언어와 OBS 주소">
       <table className="tr-langs">
         <thead><tr><th>번역</th><th>언어</th><th>자막 표시</th><th>OBS 브라우저 소스 주소</th></tr></thead>
         <tbody>
@@ -195,9 +230,9 @@ export default function TranslatePage() {
     <div className="col">
       <div className="page-head">
         <div><h2>실시간 번역</h2><p className="muted">마이크로 말한 내용을 켜 둔 언어로 번역해 OBS 자막으로 보여 줍니다. Chrome은 필요하지 않습니다.</p></div>
-        <div className="head-right"><span className="muted">번역 사용</span><Toggle value={c.enabled} onChange={(v) => set({ enabled: v })} /></div>
+        <div className="head-right"><span className="muted">번역 사용</span><Toggle value={c.enabled} onChange={(v) => (v && !t.hasKey ? toast('먼저 아래의 [무료로 시작하기]를 눌러 주세요') : set({ enabled: v }))} /></div>
       </div>
-      {!t.hasKey && <div className="warnbox">아직 번역을 쓸 수 없습니다. 아래 1번에서 무료 Gemini API 키를 먼저 등록하세요.</div>}
+      {!t.hasKey && <StartCard t={t} use="subtitle" />}
       {t.sttError && <div className="warnbox">번역이 멈췄습니다: {t.sttError} <button onClick={() => safe(call('translate:restart'))}>다시 시작</button></div>}
       {t.problem && !t.sttError && <div className="warnbox">{t.problem}{t.problemKind === 'daily' && t.usage ? ` ${new Date(t.usage.resetAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 다시 쓸 수 있습니다.` : ''}</div>}
       <div className="tr-status">
@@ -206,7 +241,7 @@ export default function TranslatePage() {
         <span>번역 <b>{t.busy ? `처리 중 (${t.busy})` : t.running ? '준비됨' : '대기'}</b></span>
       </div>
       <div className="grid2">
-        <div className="col"><KeyCard t={t} /><MicCard t={t} /></div>
+        <div className="col">{t.hasKey && <KeyCard t={t} />}<MicCard t={t} /></div>
         <div className="col"><PreviewCard t={t} /><LangCard t={t} /></div>
       </div>
       <GlossaryCard t={t} />
