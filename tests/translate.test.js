@@ -374,7 +374,7 @@ test('외국어 댓글: 내가 쓴 답변을 번역하고, 보내기를 눌렀�
   const { id, replies } = x.tr.comments.items[0];
   assert.deepStrictEqual(replies, []);
   const r = await x.tr.comments.translateReply(id, '연월이라고 불러 주세요');
-  assert.deepStrictEqual(r, { text: '<연월이라고 불러 주세요>', meaning: '뜻 연월이라고 불러 주세요', tooLong: false });
+  assert.deepStrictEqual(r, { text: '<연월이라고 불러 주세요>', meaning: '뜻 연월이라고 불러 주세요', sound: '발음', tooLong: false });
   assert.match(x.mock.calls.at(-1).system, /en="Yeonwol"/);
   assert.strictEqual(x.sent.length, 0);
   await assert.rejects(x.tr.comments.send(id, 'a'.repeat(101)), /100자까지/);
@@ -401,5 +401,26 @@ test('외국어 댓글: 실패하면 다시 해석할 수 있고, 시험 댓글�
   await until(() => x.tr.comments.items[0].status === 'done');
   await assert.rejects(x.tr.comments.send(x.tr.comments.items[0].id, 'hi'), /시험 댓글/);
   assert.throws(() => x.tr.testComment('안녕하세요'), /켜 둔 번역 언어/);
+  x.close();
+});
+
+test('한글 발음: 일본어와 영어에만 붙이고, 끄면 요청하지 않으며, 채팅에는 보내지 않는다', async () => {
+  const x = await setup({}, { langs: ['ja', 'en', 'th'] });
+  x.tr.patch({ comments: { on: true } });
+  for (const t of ['hello there', 'かわいい！', 'สวยมาก']) x.tr.onComment({ nickname: 'a', text: t });
+  await until(() => x.tr.comments.items.length === 3);
+  const [en, ja, th] = x.tr.comments.items;
+  assert.deepStrictEqual([en.sound, ja.sound, th.sound, en.replies[0].sound, th.replies[0].sound], ['발음', '발음', '', '땡큐!', '']);
+  assert.match(x.mock.calls[0].system, /only for "ja" and "en"/);
+  assert.strictEqual((await x.tr.comments.translateReply(th.id, '고마워요')).sound, '');
+  const r = await x.tr.comments.translateReply(ja.id, '고마워요');
+  assert.strictEqual(r.sound, '발음');
+  await x.tr.comments.send(ja.id, r.text);
+  assert.deepStrictEqual(x.sent, [['a', '<고마워요>']]);
+  x.tr.patch({ comments: { sound: false } });
+  x.tr.onComment({ nickname: 'b', text: 'good night' });
+  await until(() => x.tr.comments.items.length === 4);
+  assert.strictEqual(x.tr.comments.items[3].sound, '');
+  assert.doesNotMatch(x.mock.calls.at(-1).system, /Hangul/);
   x.close();
 });

@@ -7,7 +7,7 @@ const MAX = 100;
 
 function Comment({ i, t }: { i: any; t: any }) {
   const [mine, setMine] = useState('');
-  const [draft, setDraft] = useState<{ text: string; meaning: string } | null>(null);
+  const [draft, setDraft] = useState<{ text: string; meaning: string; sound: string } | null>(null);
   const [busy, setBusy] = useState('');
   const lang = t.langs.find((l: any) => l.code === i.lang);
   const send = async (text: string) => {
@@ -30,12 +30,13 @@ function Comment({ i, t }: { i: any; t: any }) {
       </div>
       {i.meaning && <p className="fc-ko">{i.meaning}</p>}
       <p className="fc-src muted" lang={i.lang}>{i.text}</p>
+      {i.sound && <p className="fc-sound">{i.sound}</p>}
       {i.status === 'failed' && <div className="warnbox small">{i.error} <button onClick={() => safe(call('comments:retry', i.id))}>다시 해석</button></div>}
       {i.status === 'waiting' && <p className="muted small">해석하는 중…</p>}
       {i.sent && <div className="okbox small">보낸 답변: <span lang={i.lang}>{i.sent}</span></div>}
       {i.status === 'done' && !i.sent && !draft && i.replies.map((r: any, k: number) => (
         <div key={k} className="fc-reply">
-          <div><span lang={i.lang}>{r.text}</span><span className="muted small">{r.meaning}</span></div>
+          <div><span lang={i.lang}>{r.text}</span>{r.sound && <span className="fc-sound">{r.sound}</span>}<span className="muted small">{r.meaning}</span></div>
           <button onClick={() => setDraft(r)}>고치기</button>
           <button disabled={Boolean(busy) || i.test} onClick={() => send(r.text)}>보내기</button>
         </div>
@@ -48,7 +49,8 @@ function Comment({ i, t }: { i: any; t: any }) {
       )}
       {draft && (
         <div className="fc-draft">
-          <input lang={i.lang} aria-label="보낼 답변" value={draft.text} onChange={(e) => setDraft({ text: e.target.value, meaning: '' })} />
+          <input lang={i.lang} aria-label="보낼 답변" value={draft.text} onChange={(e) => setDraft({ text: e.target.value, meaning: '', sound: '' })} />
+          {draft.sound && <p className="fc-sound">{draft.sound}</p>}
           <p className="muted small">{draft.meaning ? `뜻: ${draft.meaning}` : '직접 고친 문장입니다.'} <span className={draft.text.length > MAX ? 'over' : ''}>{draft.text.length}/{MAX}자</span></p>
           <div className="inline">
             <button className="primary" disabled={Boolean(busy) || i.test || !draft.text.trim() || draft.text.length > MAX} onClick={() => send(draft.text)}>{busy === 'send' ? '보내는 중…' : '채팅에 보내기'}</button>
@@ -94,6 +96,7 @@ export default function CommentsPage({ go }: { go: (p: string) => void }) {
           <Card title="설정">
             <Row label="해석하는 언어" hint="실시간 번역에서 켠 언어"><span>{names.join(', ') || '없음'}</span></Row>
             <Row label="추천 답변" hint="댓글마다 두 가지"><Toggle value={c.suggest} onChange={(v) => set({ suggest: v })} /></Row>
+            <Row label="한글 발음" hint="일본어와 영어만. 채팅에는 보내지 않음"><Toggle value={c.sound} onChange={(v) => set({ sound: v })} /></Row>
             <p className="muted small">마이크 번역을 켜지 않아도 쓸 수 있습니다. 해석할 댓글의 내용만 Google로 보내고 닉네임은 보내지 않습니다. 무료로 쓰면 그 내용이 Google의 제품 개선에 쓰일 수 있습니다.</p>
           </Card>
           <Card title="답변 보낼 준비">

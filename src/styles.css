@@ -279,6 +279,7 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--c-deep); font-wei
 .fc p { margin: 0; overflow-wrap: anywhere; }
 .fc-head { display: flex; gap: 8px; align-items: center; } .fc-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fc-head time { margin-left: auto; flex: none; } .fc-head .tag { flex: none; } .fc-head button { min-height: 0; padding: 2px 6px; }
 .fc-ko { font-size: 15px; font-weight: 600; }
+.fc .fc-sound { color: var(--c-deep); font-size: 12px; } .fc .fc-sound::before { content: '발음 '; color: var(--muted); }
 .fc-reply { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: var(--c-soft); border-radius: 10px; } .fc-reply > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .fc-reply button { flex: none; }
 .fc-draft { display: flex; flex-direction: column; gap: 6px; } .fc-draft > input { width: 100%; } .fc-draft .over { color: var(--c-danger); font-weight: 700; }
 nav .unread { margin-left: auto; background: var(--c-deep); color: #fff; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; padding: 1px 7px; }

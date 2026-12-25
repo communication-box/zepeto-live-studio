@@ -83,10 +83,10 @@ const shot = async (w, name) => fs.writeFileSync(path.join(out, name), (await w.
   const zw = BrowserWindow.getAllWindows().find((w) => /zepeto\.me/.test(w.webContents.getURL()));
   const chat = (nickname, message, more = {}) => ipcMain.emit('zw:event', { sender: zw.webContents }, { eventType: 'CHAT_MESSAGE', payload: { nickname, message, ...more } });
   const real = {
-    'Your outfit is so cute today! Where did you get it?': ['en', '오늘 옷 너무 귀여워요! 어디서 샀어요?', [['Aww thank you so much! 💕', '어머 정말 고마워요! 💕'], ['Glad you like it! Which part do you like most?', '마음에 든다니 기뻐요! 어디가 제일 마음에 들어요?']]],
-    'はじめまして！声がとても素敵ですね': ['ja', '처음 뵙겠습니다! 목소리가 정말 멋지네요', [['はじめまして！来てくれてありがとう😊', '처음 뵙겠습니다! 와 줘서 고마워요 😊'], ['わぁ、嬉しいです！ゆっくりしていってね', '와, 기뻐요! 편하게 있다 가요']]],
+    'Your outfit is so cute today! Where did you get it?': ['en', '오늘 옷 너무 귀여워요! 어디서 샀어요?', [['Aww thank you so much! 💕', '어머 정말 고마워요! 💕', '아 땡큐 쏘 머치'], ['Glad you like it! Which part do you like most?', '마음에 든다니 기뻐요! 어디가 제일 마음에 들어요?', '글래드 유 라이킷! 위치 파트 두 유 라이크 모스트?']], '유어 아웃핏 이즈 쏘 큐트 투데이! 웨어 디쥬 게릿?'],
+    'はじめまして！声がとても素敵ですね': ['ja', '처음 뵙겠습니다! 목소리가 정말 멋지네요', [['はじめまして！来てくれてありがとう😊', '처음 뵙겠습니다! 와 줘서 고마워요 😊', '하지메마시테! 키테쿠레테 아리가토-'], ['わぁ、嬉しいです！ゆっくりしていってね', '와, 기뻐요! 편하게 있다 가요', '와-, 우레시-데스! 윳쿠리시테잇테네']], '하지메마시테! 코에가 토테모 스테키데스네'],
   };
-  mock.opts.answer = (kind, input) => (kind === 'comments' ? input.items.map((i) => { const r = real[i.text]; return { n: i.n, lang: r ? r[0] : 'other', meaning: r ? r[1] : '', replies: r ? r[2].map(([text, meaning]) => ({ text, meaning })) : [] }; }) : kind === 'reply' ? { text: '日本から来てくれたんですか？すごく嬉しいです！', meaning: '일본에서 와 준 거예요? 정말 기뻐요!' } : null);
+  mock.opts.answer = (kind, input) => (kind === 'comments' ? input.items.map((i) => { const r = real[i.text]; return { n: i.n, lang: r ? r[0] : 'other', meaning: r ? r[1] : '', sound: r ? r[3] : '', replies: r ? r[2].map(([text, meaning, sound]) => ({ text, meaning, sound })) : [] }; }) : kind === 'reply' ? { text: '日本から来てくれたんですか？すごく嬉しいです！', meaning: '일본에서 와 준 거예요? 정말 기뻐요!', sound: '니혼카라 키테쿠레탄데스카? 스고쿠 우레시-데스!' } : null);
   await call('translate:patch', { comments: { on: true } });
   await wait(300);
   await js(`[...document.querySelectorAll('nav button')].find(b => b.textContent.includes('대시보드')).click()`);

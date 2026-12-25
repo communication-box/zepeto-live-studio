@@ -29,7 +29,7 @@ class TranslateService extends EventEmitter {
     this.subs = new SubtitleServer(overlayDir, () => this.config);
     this.comments = new Comments({
       sender: sendChat, engine: () => this.ensureEngine(), ...engineOptions.comments,
-      options: () => ({ on: this.config.comments.on && Boolean(this.secret.get()), langs: this.commentLangs(), suggest: this.config.comments.suggest, home: HOME[this.config.inputLang], glossary: this.config.glossary, speaker: this.config.speaker, models: this.ensureEngine().translator.order('comments', this.config) }),
+      options: () => ({ on: this.config.comments.on && Boolean(this.secret.get()), langs: this.commentLangs(), suggest: this.config.comments.suggest, sound: this.config.comments.sound && this.config.inputLang === 'ko', home: HOME[this.config.inputLang], glossary: this.config.glossary, speaker: this.config.speaker, models: this.ensureEngine().translator.order('comments', this.config) }),
     });
     this.comments.on('change', () => { if (this.limits) this.write(USAGE_KEY, this.limits.usage); this.push(); });
     this.files = new SubtitleFiles(filesDir, () => this.config, (e) => { if (this.st.fileError !== e) { this.st.fileError = e; this.push(); } });

@@ -25,8 +25,8 @@ async function mockGemini(opts = {}) {
       const say = (o, wrap = '') => send(200, { candidates: [{ content: { parts: [{ text: '생각', thought: true }, { text: wrap + JSON.stringify(o) + wrap }] } }] });
       const fixed = m.opts.answer && m.opts.answer(kind, input);
       if (fixed) return say(fixed);
-      if (kind === 'reply') return say({ text: `<${input.answer}>`, meaning: `뜻 ${input.answer}`, ...special?.reply }, special?.wrap);
-      if (kind === 'comments') return say(input.items.map((i) => ({ n: i.n, meaning: `해석: ${i.text}`, lang: m.detect(i.text), replies: props.replies ? [{ text: 'Thank you!', meaning: '고마워요!' }, { text: 'x'.repeat(120), meaning: '너무 긴 답변' }] : undefined })), special?.wrap);
+      if (kind === 'reply') return say({ sound: props.sound && '발음', text: `<${input.answer}>`, meaning: `뜻 ${input.answer}`, ...special?.reply }, special?.wrap);
+      if (kind === 'comments') return say(input.items.map((i) => ({ n: i.n, meaning: `해석: ${i.text}`, lang: m.detect(i.text), sound: props.sound && '발음', replies: props.replies ? [{ text: 'Thank you!', meaning: '고마워요!', sound: '땡큐!' }, { text: 'x'.repeat(120), meaning: '너무 긴 답변' }] : undefined })), special?.wrap);
       const list = input.items.map((i) => ({ n: i.n, ...Object.fromEntries(langs.filter((l) => !special?.omit?.includes(l)).map((l) => [l, `[${l}] ${i.text}`])) }));
       send(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(list) }] } }] });
     });

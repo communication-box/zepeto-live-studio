@@ -48,7 +48,7 @@ class Comments extends EventEmitter {
     const key = `${nickname}|${norm(text) || text}`;
     if (this.recent.has(key)) return null; // 같은 사람이 같은 말을 되풀이
     this.recent.set(key, now);
-    const item = { id: this.nextId++, nickname: String(nickname || '').slice(0, 60), text, at: now, test, status: 'waiting', lang: null, meaning: '', replies: [], error: '', sent: '' };
+    const item = { id: this.nextId++, nickname: String(nickname || '').slice(0, 60), text, at: now, test, status: 'waiting', lang: null, meaning: '', sound: '', replies: [], error: '', sent: '' };
     this.queue(item);
     return item;
   }
@@ -83,7 +83,7 @@ class Comments extends EventEmitter {
     const o = this.options();
     let out = {}, err = null;
     try {
-      out = await translator.comments({ model, items: jobs.map((j) => ({ id: j.item.id, text: j.item.text })), langs: o.langs, home: o.home, suggest: o.suggest, speaker: o.speaker, glossary: o.glossary });
+      out = await translator.comments({ model, items: jobs.map((j) => ({ id: j.item.id, text: j.item.text })), langs: o.langs, home: o.home, suggest: o.suggest, sound: o.sound, speaker: o.speaker, glossary: o.glossary });
       this.problem = '';
     } catch (e) { err = e instanceof ServiceError ? e : new ServiceError('bad', `댓글을 해석하지 못했습니다 (${e.message})`); }
     this.active--;
@@ -94,7 +94,7 @@ class Comments extends EventEmitter {
       const r = out[j.item.id];
       if (r && !o.langs.includes(r.lang)) { this.remove(j.item); continue; } // 켜 두지 않은 언어
       if (r && r.meaning) {
-        this.show(j.item, { status: 'done', error: '', lang: r.lang, meaning: r.meaning, replies: r.replies.filter((x) => x.text.length <= MAX_LEN) });
+        this.show(j.item, { status: 'done', error: '', lang: r.lang, meaning: r.meaning, sound: r.sound, replies: r.replies.filter((x) => x.text.length <= MAX_LEN) });
         continue;
       }
       const e = err || new ServiceError('bad', '해석 결과가 비어 있습니다.');
@@ -138,7 +138,7 @@ class Comments extends EventEmitter {
         continue;
       }
       try {
-        const r = await translator.reply({ model: got.model, text, lang: item.lang, home: o.home, comment: item.text, speaker: o.speaker, glossary: o.glossary, max: MAX_LEN });
+        const r = await translator.reply({ model: got.model, text, lang: item.lang, home: o.home, sound: o.sound, comment: item.text, speaker: o.speaker, glossary: o.glossary, max: MAX_LEN });
         return { ...r, tooLong: r.text.length > MAX_LEN };
       } catch (e) {
         last = e.message;
