@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { call, safe, assetUrl, useStore, overlayUrl, patch } from './api';
+import { call, safe, assetUrl, useStore, overlayUrl, patch, toast } from './api';
 
 // 프로그램에 포함된 글꼴 (설치하지 않아도 방송 화면에 그대로 나온다)
 export const FONT_OPTIONS: [string, string][] = [
@@ -164,5 +164,24 @@ export function ModuleFontWeight({ id, note }: { id: string; note?: string }) {
       <Row label="다른 모듈에도 적용" hint="실시간 채팅은 바뀌지 않음"><button type="button" onClick={() => safe(Promise.resolve(save(WEIGHT_MODULES, value)), '모든 모듈의 글씨 두께를 맞췄습니다')}>모든 모듈을 이 두께로</button></Row>
       <p className="muted small">{note ? note + ' ' : ''}프리텐다드는 모든 단계가 다르게 보입니다. 다른 글꼴은 가지고 있는 두께 중 가까운 것으로 나와 일부 단계가 같게 보일 수 있습니다.</p>
     </Card>
+  );
+}
+
+// 채팅·입장·부스트가 나오는 방향. 고른 쪽에 붙어서 그쪽에서 나온다
+export function SideRow({ value, onChange, box, first, hint }: { value: string; onChange: (v: string) => void; box: string; first?: string; hint?: string }) {
+  const layout = useStore((s) => s.settings.layout);
+  const el = layout.elements.find((e: any) => e.type === 'module' && e.module === box && !e.hidden);
+  const now = el && (el.x + el.w / 2 <= layout.width / 2 ? 'left' : 'right');
+  const opts: [string, string][] = [...(first ? [['', first] as [string, string]] : []), ['left', '← 왼쪽'], ['right', '오른쪽 →']];
+  const ko = value === 'right' ? '오른쪽' : '왼쪽';
+  const move = async () => {
+    const r = await safe(call('layout:toSide', box, value));
+    if (r) toast(r.overlap ? '옮겼습니다. 다른 상자와 겹치니 오버레이 편집기에서 위치를 확인하세요' : r.moved.length > 1 ? '옮겼습니다. 겹치지 않게 다른 상자도 반대쪽으로 옮겼습니다' : '옮겼습니다', 'ok');
+  };
+  return (
+    <>
+      <Row label="나오는 방향" hint={hint}><span className="inline">{opts.map(([v, l]) => <button key={v} type="button" aria-pressed={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{l}</button>)}</span></Row>
+      {value && now && now !== value && <div className="warnbox small">통합 오버레이에서는 이 모듈의 상자가 화면 {now === 'left' ? '왼쪽' : '오른쪽'}에 있어, 그 상자의 {ko} 끝에서 나옵니다. <button type="button" onClick={move}>상자를 {ko}으로 옮기기</button></div>}
+    </>
   );
 }

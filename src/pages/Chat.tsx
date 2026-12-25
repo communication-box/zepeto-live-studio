@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, patch } from '../api';
-import { Card, Row, Color, Num, Select, Toggle, ModuleHeader, Preview, ModuleColors, FontSelect } from '../ui';
+import { Card, Row, Color, Num, Select, Toggle, ModuleHeader, Preview, ModuleColors, FontSelect, SideRow } from '../ui';
 
 export const setDesign = (part: any) => patch({ design: part });
 
@@ -45,6 +45,7 @@ export default function ChatPage() {
             <Row label="프로필 크기"><Num value={c.profileSize} min={16} max={80} onChange={(v) => setC('profileSize', v)} /></Row>
             <Row label="메시지 간격"><Num value={c.gap} min={0} max={30} onChange={(v) => setC('gap', v)} /></Row>
             <Row label="그림자"><Toggle value={c.shadow} onChange={(v) => setC('shadow', v)} /></Row>
+            <SideRow value={c.side === 'right' ? 'right' : 'left'} onChange={(v) => setC('side', v)} box="chat" />
             <Row label="등장 애니메이션"><Select value={c.animIn} onChange={(v) => setC('animIn', v)} options={[['slide', '슬라이드'], ['fade', '페이드'], ['pop', '팝'], ['none', '없음']]} /></Row>
             <Row label="퇴장 애니메이션"><Select value={c.animOut} onChange={(v) => setC('animOut', v)} options={[['fade', '페이드'], ['slide', '슬라이드']]} /></Row>
           </Card>

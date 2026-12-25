@@ -180,6 +180,7 @@
         const head = `<div class="chat-top">${badgeTop ? `<span class="badges-top">${badgesHtml(d.style)}</span>` : ''}${nickTop ? icon + nick : ''}</div>`;
         el.innerHTML = `${c.showProfile ? profileImg(d.profile) : ''}${top ? `<div class="bwrap">${head}${body}</div>` : body}`;
         box.appendChild(el);
+        el.classList.toggle('side-right', c.side === 'right');
         while (box.children.length > c.maxMessages) box.firstChild.remove();
         if (c.holdSeconds > 0 && !d.sample) setTimeout(() => { el.className += ` out-${esc(c.animOut)}`; setTimeout(() => el.remove(), 450); }, c.holdSeconds * 1000);
       },
@@ -307,7 +308,8 @@
 
   R.boost = (host) => {
     const queue = alertQueue(host, (el, d, test) => {
-      el.className = 'alert bs';
+      const side = state.design.boost.side;
+      el.className = `alert bs ${side === 'left' || side === 'right' ? 'side-' + side : ''}`;
       el.setAttribute('style', styleVars(d.style));
       alertLook(el, state.design.boost);
       el.innerHTML = `${d.image ? `<img class="item" src="${esc(safeUrl(d.image))}">` : '<div class="emoji">🚀</div>'}<div class="big">${esc(d.nickname)}</div><div class="sub">${esc(d.kind)} ${d.count > 1 ? '× ' + d.count : ''}${testTag(test)}</div>`;
@@ -326,7 +328,8 @@
       const e = state.design.entry;
       const first = items[0];
       const el = document.createElement('div');
-      el.className = `entry role-${esc(first.role)} ${fxClass(first.style)}`;
+      const side = (first.role === 'boost' && state.design.boost.side) || e.side; // 부스트는 방향을 따로 정할 수 있다
+      el.className = `entry role-${esc(first.role)} ${side === 'right' ? 'side-right' : ''} ${fxClass(first.style)}`;
       el.setAttribute('style', styleVars(first.style));
       const text = items.length === 1 ? first.text : `${items.slice(0, 3).map((i) => i.nickname).join(', ')}${items.length > 3 ? ` 외 ${items.length - 3}명` : ''}님이 입장하셨습니다`;
       el.innerHTML = `${items.length === 1 ? profileImg(first.profile) : ''}<span class="bdg">${items.length === 1 ? badgesHtml(first.style) : ''}</span><span class="t">${esc(text)}</span>${testTag(test)}`;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, patch, call, safe, ROLE_LABEL } from '../api';
-import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick, ModuleColors, ModuleFontWeight } from '../ui';
+import { Card, Row, Color, Num, Select, Toggle, Text, ModuleHeader, Preview, AssetPick, ModuleColors, ModuleFontWeight, SideRow } from '../ui';
 import { setDesign } from './Chat';
 
 const CollectNote = ({ k }: { k: 'donation' | 'join' | 'boost' | 'follow' }) => {
@@ -127,6 +127,10 @@ export function EntryPage() {
       <ModuleHeader id="entry" path="entry" title="입장 · 팔로우 알림" desc="실제로 수집된 경우에만 자동으로 표시됩니다. {nick}은 닉네임으로 바뀝니다." />
       <CollectNote k="join" />
       <div className="grid2">
+        <Card title="나오는 방향">
+          <SideRow value={d.entry.side === 'right' ? 'right' : 'left'} onChange={(v) => setE('side', v)} box="entry" />
+          <p className="muted small">입장·팔로우 알림과 VIP·매니저 전용 화면에 적용됩니다. 부스트 알림은 부스트 메뉴에서 따로 정할 수 있습니다.</p>
+        </Card>
         <Card title="팔로우 알림">
           <Row label="팔로우 알림 표시"><Toggle value={d.entry.followEnabled !== false} onChange={(v) => setE('followEnabled', v)} /></Row>
           <Row label="팔로우 문구"><Text value={d.entry.followText || ''} onChange={(v) => setE('followText', v)} /></Row>
@@ -180,6 +184,7 @@ export function BoostPage() {
             <button key={v} type="button" className={(d.boost.showIn || 'entry') === v ? 'active' : ''} onClick={() => setDesign({ boost: { showIn: v } })}>{l}</button>
           ))}</span></Row>
           {(d.boost.showIn || 'entry') === 'entry' && <Row label="알림 문구" hint="{nick}은 닉네임, {boost}는 &quot;부스트&quot; 또는 &quot;2번째 부스트&quot;로 바뀝니다"><Text value={d.boost.entryText ?? ''} onChange={(v) => setDesign({ boost: { entryText: v } })} /></Row>}
+          <SideRow value={d.boost.side || ''} onChange={(v) => setDesign({ boost: { side: v } })} box={d.boost.showIn === 'own' ? 'boost' : 'entry'} first={d.boost.showIn === 'own' ? '가운데' : '입장 알림과 같게'} />
           <p className="muted small">{(d.boost.showIn || 'entry') === 'entry' ? '입장·팔로우 알림 줄에 함께 표시됩니다. 색과 모양은 입장 알림 설정을 따릅니다. (입장 알림 모듈을 끄면 부스트 전용 영역에 표시)' : '오버레이 편집기의 "부스트 알림" 상자 위치에 따로 표시됩니다.'}</p>
         </Card>
         <Card title="부스트 연출">

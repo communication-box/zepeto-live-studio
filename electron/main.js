@@ -10,6 +10,7 @@ const { RulesManager } = require('./rules');
 const { fetchCatalog, DEFAULT_GIFTS } = require('./gift-catalog');
 const { setupUpdater } = require('./updater');
 const zepetoChat = require('./zepeto-chat');
+const { moveToSide } = require('./layout-side');
 const { QUIET_FIRST, QUIET_CHAT, clearQuietNotice } = require('./notices');
 const { setupTranslate } = require('./translate/setup');
 const { DEFAULT_SETTINGS, MODULES, THEMES, VERTICAL_LAYOUT, toVerticalLayout, VIP_FX } = require('./defaults');
@@ -408,6 +409,7 @@ function ipc() {
     settings: studio.settings, port: studio.settings.port, extensionDir: extensionDir(), userData: USER(), rules: currentRules(),
   }));
   h('layout:toVertical', (layout, w, hgt) => toVerticalLayout(layout, w, hgt));
+  h('layout:toSide', (module, side) => { const r = moveToSide(studio.settings.layout, module, side === 'right' ? 'right' : 'left'); if (r.moved.length) studio.saveSetting('layout', r.layout); return { settings: studio.settings, moved: r.moved, overlap: r.overlap }; });
   h('settings:patch', (patch) => { studio.patchSettings(patch); return studio.settings; });
   h('design:resetModuleColors', (id) => { studio.resetModuleColors(id); return studio.settings; });
   h('theme:apply', (id, moduleId) => { studio.applyTheme(id, moduleId); return studio.settings; });

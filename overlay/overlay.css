@@ -54,11 +54,23 @@ body { font-family: var(--font); color: var(--text); font-size: var(--fs); }
 .in-pop { animation: inPop .35s cubic-bezier(.2,1.6,.4,1); }
 .out-fade { animation: outFade .4s forwards; }
 .out-slide { animation: outSlide .4s forwards; }
-@keyframes inSlide { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes inSlide { from { transform: translateX(var(--from, -40px)); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes inFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes inPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes outFade { to { opacity: 0; } }
-@keyframes outSlide { to { transform: translateX(-60px); opacity: 0; } }
+@keyframes outSlide { to { transform: translateX(var(--away, -60px)); opacity: 0; } }
+
+/* 나오는 방향: 고른 쪽에 붙어서 그쪽에서 미끄러져 나온다 */
+.side-right { --from: 40px; --away: 60px; }
+.msg.side-right { flex-direction: row-reverse; }
+.msg.side-right .bwrap { align-items: flex-end; }
+.msg.side-right .chat-top { margin: 0 6px 3px 0; }
+.msg.side-right.style-bubble .body { border-top-left-radius: var(--radius); border-top-right-radius: 4px; }
+.msg.side-right.style-simple .body { text-align: right; }
+.entry-list .entry.side-right { align-self: flex-end; }
+.alerts .alert.bs.side-left, .alerts .alert.bs.side-right { animation-name: inSlide; animation-timing-function: ease-out; }
+.alerts .alert.bs.side-left { align-self: flex-start; } .alerts .alert.bs.side-right { align-self: flex-end; }
+.alerts .alert.bs.out { animation-name: outFade; }
 
 /* ---------- 알림 카드 (후원/입장/부스트) ---------- */
 .alert, .entry, .gem, .rank { color: var(--text); }

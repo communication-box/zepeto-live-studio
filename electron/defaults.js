@@ -127,6 +127,7 @@ function themeDesign(t) {
       profileSize: 36,
       gap: 8,
       shadow: true,
+      side: 'left', // 나오는 방향: left | right (그쪽에 붙어서 나온다)
       animIn: 'slide', // slide | fade | pop | none
       animOut: 'fade',
       showProfile: true,
@@ -142,7 +143,7 @@ function themeDesign(t) {
       zepetoManager: { show: true, badge: '매니저', color: '#3458B8' }, // 제페토에서 지정한 매니저 (웹 화면에 표시되는 경우)
       badgeOrder: ['manager', 'vip'],
     },
-    entry: { welcome: '{nick}님 어서오세요!', seconds: 4, fxSpeed: 'slow', groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
+    entry: { side: 'left', welcome: '{nick}님 어서오세요!', seconds: 4, fxSpeed: 'slow', groupWindowMs: 1500, sound: '', followEnabled: true, followText: '{nick}님이 팔로우했어요!', followSound: '' },
     donation: { alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 6, specialThreshold: 100, sound: '', specialSound: '', mergeWindowMs: 3000 },
     // VIP 후원 효과: 프로그램에 등록된 VIP가 후원했을 때만 실행
     vipFx: {
@@ -150,7 +151,7 @@ function themeDesign(t) {
       enabled: true, mode: 'default', defaultId: 'bluePop', density: 100, particleSize: 100, speed: 100, margin: 35, maxQueue: 3,
       effects: Object.fromEntries(VIP_FX.map((f) => [f.id, { enabled: true, duration: f.duration }])),
     },
-    boost: { showIn: 'entry', entryText: '🚀 {nick}님이 {boost}를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
+    boost: { side: '', /* ''(입장 알림과 같게·전용 영역은 가운데) | left | right */ showIn: 'entry', entryText: '🚀 {nick}님이 {boost}를 보냈어요!', alertStyle: 'card', showText: true, glow: false, glowColor: '#A9C7FF', glowSize: 14, seconds: 5, sound: '' },
     gemGoal: { title: '오늘의 젬 목표', barColor: t.accent, reachedText: '목표 달성!' },
     ranking: { title: '참여 순위', size: 5 },
   };

@@ -803,3 +803,25 @@ test('선물 젬 값: 제페토 목록의 값을 자동으로 쓰고, 직접 정
   await assert.rejects(fetchCatalog(async () => ({})));
   db.close();
 });
+
+test('나오는 방향: 예전 설정은 왼쪽 그대로이고, 상자를 옮기면 겹치는 모듈도 자리를 바꾼다', () => {
+  const { DEFAULT_SETTINGS } = require('../electron/defaults');
+  const { deepMerge } = require('../electron/studio');
+  const { moveToSide, sideOf } = require('../electron/layout-side');
+  const old = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.design));
+  delete old.chat.side; delete old.entry.side; delete old.boost.side;
+  const now = deepMerge(JSON.parse(JSON.stringify(DEFAULT_SETTINGS.design)), old);
+  assert.deepStrictEqual([now.chat.side, now.entry.side, now.boost.side], ['left', 'left', '']);
+  const L = DEFAULT_SETTINGS.layout;
+  const box = (l, m) => l.elements.find((e) => e.module === m);
+  const apart = (l) => l.elements.every((a, i) => l.elements.every((b, k) => k <= i || a.module === 'luckyDrop' || b.module === 'luckyDrop' || !(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)));
+  const c = moveToSide(L, 'chat', 'right');
+  assert.deepStrictEqual([c.moved, box(c.layout, 'chat').x, sideOf(c.layout, box(c.layout, 'chat'))], [['chat'], 340, 'right']);
+  const e = moveToSide(L, 'entry', 'right');
+  assert.deepStrictEqual([e.moved.sort(), e.overlap, apart(e.layout)], [['boost', 'entry', 'ranking'], false, true]);
+  assert.strictEqual(box(L, 'entry').x, 40, '원래 배치는 건드리지 않는다');
+  assert.deepStrictEqual(moveToSide(L, 'chat', 'left').moved, []);
+  const locked = { ...L, elements: L.elements.map((x) => (x.module === 'ranking' ? { ...x, locked: true } : x)) };
+  assert.strictEqual(moveToSide(locked, 'entry', 'right').overlap, true);
+  assert.throws(() => moveToSide({ ...L, elements: [] }, 'chat', 'right'), /찾지 못/);
+});
